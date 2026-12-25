@@ -54,9 +54,9 @@ Managers can open the dashboard by default, but change nothing. Three more capab
 
 ### Privacy and GDPR
 
-The plugin works on your own server and needs no account or external service. It stores who ran or approved an action, and whose role was removed. It implements the Moodle Privacy API, so this data can be exported and deleted.
+The plugin works on your own server and needs no account or external service. It stores user ids only: who ran, approved or changed something, and whose role was removed. For the Rights page, it reads names, user names, roles and last visits from Moodle, but keeps no copy; the reviewed list is saved as keyed hashes. It implements the Moodle Privacy API, so stored data can be exported and deleted.
 
-If your site has an AI provider in Moodle, a person with the right capability can ask it to explain a failed task. Only the end of that log is sent, after a click and after accepting the AI policy. Email and IP addresses, passwords, keys and names of known users are removed first, but a filter cannot recognise every name. Suggestions are only displayed, never carried out. The function can be switched off.
+AI is optional, and everything else works without it. If an administrator has set up a provider under Site administration > AI, where its address and key are entered too, a person with the right capability can ask it to explain a failed task. Without a provider, the button does not appear. Only the end of that log is sent, after a click and after accepting the AI policy. Email and IP addresses, passwords, keys and names of known users are removed first, but a filter cannot recognise every name. Suggestions are only displayed, never carried out. The function can be switched off.
 
 ### Getting started
 
