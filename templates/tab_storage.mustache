@@ -1,0 +1,175 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_siteguardian/tab_storage
+
+    Tab about files.
+
+    Example context (json):
+    {
+        "hasscan": true,
+        "physical": "198 GB",
+        "logical": "240 GB",
+        "saved": "42 GB",
+        "files": 52000,
+        "diskfree": "310 GB",
+        "areas": [
+            {
+                "name": "backup / automated",
+                "files": 120,
+                "disk": "96 GB",
+                "logical": "97 GB",
+                "share": 48.5
+            }
+        ],
+        "types": [
+            {
+                "name": "backup / automated",
+                "files": 120,
+                "disk": "96 GB",
+                "logical": "97 GB",
+                "share": 48.5
+            }
+        ],
+        "cleanups": [
+            {
+                "action": "orphaned_drafts",
+                "title": "Old draft files",
+                "description": "Uploads that were never saved.",
+                "items": 12,
+                "size": "1.2 GB"
+            }
+        ],
+        "doubt": false,
+        "partial": false,
+        "backupfiles": 320,
+        "backupsize": "96 GB",
+        "backupreclaim": "60 GB",
+        "policiesurl": "#",
+        "large": [
+            {
+                "id": 5,
+                "name": "lecture.mp4",
+                "size": "1.4 GB",
+                "type": "mod_resource",
+                "course": "Biology",
+                "url": "#",
+                "told": "",
+                "cannotify": true
+            }
+        ],
+        "largecount": 1,
+        "largesize": "1.4 GB",
+        "largelimit": 250,
+        "canexecute": true
+    }
+}}
+{{^hasscan}}<p class="siteguardian-empty">{{#str}}noscanyet, tool_siteguardian{{/str}}</p>{{/hasscan}}
+{{#hasscan}}
+<dl class="siteguardian-facts">
+    <div><dt>{{#str}}physical, tool_siteguardian{{/str}}</dt><dd>{{physical}}</dd></div>
+    <div><dt>{{#str}}logical, tool_siteguardian{{/str}}</dt><dd>{{logical}}</dd></div>
+    <div><dt>{{#str}}saved, tool_siteguardian{{/str}}</dt><dd>{{saved}}</dd></div>
+    <div><dt>{{#str}}filecount, tool_siteguardian{{/str}}</dt><dd>{{files}}</dd></div>
+    {{#diskfree}}<div><dt>{{#str}}diskfree, tool_siteguardian{{/str}}</dt><dd>{{diskfree}}</dd></div>{{/diskfree}}
+</dl>
+<section class="siteguardian-panel" aria-labelledby="siteguardian-cleanups">
+    <h3 id="siteguardian-cleanups">{{#str}}cleanups, tool_siteguardian{{/str}}</h3>
+    {{#doubt}}<p class="alert alert-danger">{{#str}}storagedoubt, tool_siteguardian{{/str}}</p>{{/doubt}}
+    {{#partial}}<p class="siteguardian-note">{{#str}}storagepartial, tool_siteguardian{{/str}}</p>{{/partial}}
+    <ul class="siteguardian-list">
+        {{#cleanups}}
+        <li>
+            <div>
+                <strong>{{title}}</strong>
+                <p class="siteguardian-note">{{description}}</p>
+            </div>
+            <div class="siteguardian-list-end">
+                <span>{{#str}}itemcount, tool_siteguardian, {{items}}{{/str}}{{#size}}, {{size}}{{/size}}</span>
+                {{#canexecute}}{{#items}}
+                <button type="button" class="btn btn-secondary btn-sm" data-action="siteguardian-preview" data-cleanup="{{action}}" data-title="{{title}}">{{#str}}preview, tool_siteguardian{{/str}}</button>
+                {{/items}}{{/canexecute}}
+            </div>
+        </li>
+        {{/cleanups}}
+        <li>
+            <div>
+                <strong>{{#str}}backups, tool_siteguardian{{/str}}</strong>
+                <p class="siteguardian-note">{{#str}}backups_desc, tool_siteguardian, { "files": {{backupfiles}}, "size": {{#quote}}{{backupsize}}{{/quote}}, "reclaim": {{#quote}}{{backupreclaim}}{{/quote}} }{{/str}}</p>
+            </div>
+            <div class="siteguardian-list-end"><a class="btn btn-secondary btn-sm" href="{{policiesurl}}">{{#str}}policies, tool_siteguardian{{/str}}</a></div>
+        </li>
+    </ul>
+</section>
+<div class="siteguardian-columns">
+    <section class="siteguardian-panel" aria-labelledby="siteguardian-areas">
+        <h3 id="siteguardian-areas">{{#str}}byarea, tool_siteguardian{{/str}}</h3>
+        <ul class="siteguardian-bars">
+            {{#areas}}
+            <li>
+                <span class="siteguardian-bar-name">{{name}}</span>
+                <span class="siteguardian-bar-size">{{disk}}</span>
+                <span class="siteguardian-bar" aria-hidden="true"><span style="width: {{share}}%"></span></span>
+                <span class="siteguardian-note">{{#str}}barnote, tool_siteguardian, { "files": {{files}}, "size": {{#quote}}{{logical}}{{/quote}} }{{/str}}</span>
+            </li>
+            {{/areas}}
+        </ul>
+    </section>
+    <section class="siteguardian-panel" aria-labelledby="siteguardian-types">
+        <h3 id="siteguardian-types">{{#str}}bytype, tool_siteguardian{{/str}}</h3>
+        <ul class="siteguardian-bars">
+            {{#types}}
+            <li>
+                <span class="siteguardian-bar-name">{{name}}</span>
+                <span class="siteguardian-bar-size">{{disk}}</span>
+                <span class="siteguardian-bar" aria-hidden="true"><span style="width: {{share}}%"></span></span>
+                <span class="siteguardian-note">{{#str}}barnote, tool_siteguardian, { "files": {{files}}, "size": {{#quote}}{{logical}}{{/quote}} }{{/str}}</span>
+            </li>
+            {{/types}}
+        </ul>
+    </section>
+</div>
+<section class="siteguardian-panel" aria-labelledby="siteguardian-large" data-region="siteguardian-large">
+    <h3 id="siteguardian-large">{{#str}}largefiles, tool_siteguardian{{/str}}</h3>
+    <p class="siteguardian-note">{{#str}}largefiles_desc, tool_siteguardian, { "limit": {{largelimit}}, "files": {{largecount}}, "size": {{#quote}}{{largesize}}{{/quote}} }{{/str}}</p>
+    {{^large}}<p class="siteguardian-empty">{{#str}}nothingfound, tool_siteguardian{{/str}}</p>{{/large}}
+    <div class="siteguardian-scroll">
+        <table class="table siteguardian-table">
+            <caption class="visually-hidden">{{#str}}largefiles, tool_siteguardian{{/str}}</caption>
+            <thead><tr>
+                <th scope="col">{{#str}}column_file, tool_siteguardian{{/str}}</th><th scope="col">{{#str}}column_size, tool_siteguardian{{/str}}</th>
+                <th scope="col">{{#str}}column_course, tool_siteguardian{{/str}}</th><th scope="col">{{#str}}column_told, tool_siteguardian{{/str}}</th>
+            </tr></thead>
+            <tbody>
+                {{#large}}
+                <tr>
+                    <td class="siteguardian-wrap">{{name}}<br><span class="siteguardian-note">{{type}}</span></td>
+                    <td>{{size}}</td>
+                    <td><a href="{{url}}">{{course}}</a></td>
+                    <td>
+                        {{told}}
+                        {{#canexecute}}{{#cannotify}}
+                        <button type="button" class="btn btn-secondary btn-sm" data-action="siteguardian-notify" data-fileid="{{id}}" aria-label="{{#str}}notifyfor, tool_siteguardian, {{name}}{{/str}}">{{#str}}notify, tool_siteguardian{{/str}}</button>
+                        {{/cannotify}}{{/canexecute}}
+                    </td>
+                </tr>
+                {{/large}}
+            </tbody>
+        </table>
+    </div>
+</section>
+{{/hasscan}}

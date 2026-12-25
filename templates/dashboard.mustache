@@ -1,0 +1,79 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_siteguardian/dashboard
+
+    Key figures, tabs and the content of the open tab.
+
+    Example context (json):
+    {
+        "scanned": "25 December 2026, 2:14 AM",
+        "hasscan": true,
+        "cards": [
+            {
+                "title": "Reclaimable storage",
+                "value": "148.4 GB",
+                "level": "warning",
+                "detail": "12.4 % of the files on the disk",
+                "url": "#"
+            }
+        ],
+        "tabs": [
+            {
+                "name": "Storage",
+                "url": "#",
+                "active": true
+            },
+            {
+                "name": "Courses",
+                "url": "#",
+                "active": false
+            }
+        ],
+        "content": "<p>Content</p>"
+    }
+}}
+<div class="siteguardian" data-region="siteguardian">
+    <div class="siteguardian-head">
+        <p class="siteguardian-note">
+            {{#hasscan}}{{#str}}lastscan, tool_siteguardian, {{scanned}}{{/str}}{{/hasscan}}
+            {{^hasscan}}{{#str}}firstscan, tool_siteguardian{{/str}}{{/hasscan}}
+        </p>
+        <button type="button" class="btn btn-primary" data-action="siteguardian-scan" data-section="all">{{#str}}scannow, tool_siteguardian{{/str}}</button>
+    </div>
+    <div class="siteguardian-cards">
+        {{#cards}}
+        <a class="siteguardian-card siteguardian-level-{{level}}" href="{{url}}">
+            <span class="siteguardian-card-title">{{title}}</span>
+            <span class="siteguardian-card-value">{{value}}</span>
+            <span class="siteguardian-card-detail">{{detail}}</span>
+        </a>
+        {{/cards}}
+    </div>
+    <nav aria-label="{{#str}}sections, tool_siteguardian{{/str}}">
+        <ul class="nav nav-tabs siteguardian-tabs">
+            {{#tabs}}
+            <li class="nav-item">
+                <a class="nav-link {{#active}}active{{/active}}" href="{{url}}" {{#active}}aria-current="page"{{/active}}>{{name}}</a>
+            </li>
+            {{/tabs}}
+        </ul>
+    </nav>
+    <div class="siteguardian-content" data-region="siteguardian-content">
+        {{{content}}}
+    </div>
+</div>

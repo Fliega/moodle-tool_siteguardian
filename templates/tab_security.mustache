@@ -1,0 +1,193 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_siteguardian/tab_security
+
+    Tab about far-reaching rights.
+
+    Example context (json):
+    {
+        "reviewed": "1 Dec 2026",
+        "hasdrift": true,
+        "drift": [
+            {
+                "id": 4,
+                "name": "Sam Reed",
+                "username": "sreed",
+                "suspended": false,
+                "profileurl": "#",
+                "role": "Manager",
+                "place": "System",
+                "capabilities": "moodle/role:assign",
+                "lastseen": "Never",
+                "canrevoke": true,
+                "protection": "",
+                "manageurl": "#"
+            }
+        ],
+        "hasdormant": true,
+        "dormant": [
+            {
+                "id": 4,
+                "name": "Sam Reed",
+                "username": "sreed",
+                "suspended": false,
+                "profileurl": "#",
+                "role": "Manager",
+                "place": "System",
+                "capabilities": "moodle/role:assign",
+                "lastseen": "Never",
+                "canrevoke": true,
+                "protection": "",
+                "manageurl": "#"
+            }
+        ],
+        "dormantdays": 90,
+        "all": [
+            {
+                "id": 4,
+                "name": "Sam Reed",
+                "username": "sreed",
+                "suspended": false,
+                "profileurl": "#",
+                "role": "Manager",
+                "place": "System",
+                "capabilities": "moodle/role:assign",
+                "lastseen": "Never",
+                "canrevoke": true,
+                "protection": "",
+                "manageurl": "#"
+            }
+        ],
+        "count": 1,
+        "more": "",
+        "hasopen": false,
+        "openroles": [],
+        "canexecute": true,
+        "canmanage": true
+    }
+}}
+{{#hasopen}}
+<div class="alert alert-danger">
+    <p>{{#str}}openroles, tool_siteguardian{{/str}}</p>
+    <ul>{{#openroles}}<li>{{role}}: {{capabilities}}</li>{{/openroles}}</ul>
+</div>
+{{/hasopen}}
+<section class="siteguardian-panel" aria-labelledby="siteguardian-drift">
+    <div class="siteguardian-panel-head">
+        <h3 id="siteguardian-drift">{{#str}}security_drift, tool_siteguardian{{/str}}</h3>
+        {{#canmanage}}<button type="button" class="btn btn-secondary" data-action="siteguardian-accept">{{#str}}accept, tool_siteguardian{{/str}}</button>{{/canmanage}}
+    </div>
+    <p class="siteguardian-note">
+        {{#reviewed}}{{#str}}reviewed, tool_siteguardian, {{reviewed}}{{/str}}{{/reviewed}}
+        {{^reviewed}}{{#str}}notreviewed, tool_siteguardian{{/str}}{{/reviewed}}
+    </p>
+    {{^hasdrift}}<p class="siteguardian-empty">{{#str}}nothingfound, tool_siteguardian{{/str}}</p>{{/hasdrift}}
+    {{#hasdrift}}
+    <div class="siteguardian-scroll">
+        <table class="table siteguardian-table">
+            <caption class="visually-hidden">{{#str}}security_drift, tool_siteguardian{{/str}}</caption>
+            <thead><tr>
+                <th scope="col">{{#str}}column_person, tool_siteguardian{{/str}}</th><th scope="col">{{#str}}column_role, tool_siteguardian{{/str}}</th>
+                <th scope="col">{{#str}}column_capabilities, tool_siteguardian{{/str}}</th><th scope="col">{{#str}}column_lastaccess, tool_siteguardian{{/str}}</th>
+                <th scope="col">{{#str}}column_protection, tool_siteguardian{{/str}}</th>
+            </tr></thead>
+            <tbody>
+                {{#drift}}
+                <tr data-region="siteguardian-row">
+                    <td>
+                        {{#profileurl}}<a href="{{profileurl}}">{{name}}</a><br><span class="siteguardian-note">{{username}}</span>{{/profileurl}}
+                        {{^profileurl}}{{name}}{{/profileurl}}
+                        {{#suspended}}<span class="siteguardian-badge siteguardian-level-none">{{#str}}suspended, tool_siteguardian{{/str}}</span>{{/suspended}}
+                    </td>
+                    <td><a href="{{manageurl}}">{{role}}</a><br><span class="siteguardian-note">{{place}}</span></td>
+                    <td class="siteguardian-wrap">{{capabilities}}</td>
+                    <td>{{lastseen}}</td>
+                    <td>{{protection}}</td>
+                </tr>
+                {{/drift}}
+            </tbody>
+        </table>
+    </div>
+    {{/hasdrift}}
+</section>
+<section class="siteguardian-panel" aria-labelledby="siteguardian-dormant" data-region="siteguardian-choice">
+    <h3 id="siteguardian-dormant">{{#str}}security_dormant, tool_siteguardian{{/str}}</h3>
+    <p class="siteguardian-note">{{#str}}dormant_desc, tool_siteguardian, {{dormantdays}}{{/str}}</p>
+    {{^hasdormant}}<p class="siteguardian-empty">{{#str}}nothingfound, tool_siteguardian{{/str}}</p>{{/hasdormant}}
+    {{#hasdormant}}
+    <div class="siteguardian-scroll">
+        <table class="table siteguardian-table">
+            <caption class="visually-hidden">{{#str}}security_dormant, tool_siteguardian{{/str}}</caption>
+            <thead><tr>
+                {{#canexecute}}<th scope="col"><input type="checkbox" class="siteguardian-check" data-action="siteguardian-all" aria-label="{{#str}}selectall, tool_siteguardian{{/str}}"></th>{{/canexecute}}
+                <th scope="col">{{#str}}column_person, tool_siteguardian{{/str}}</th><th scope="col">{{#str}}column_role, tool_siteguardian{{/str}}</th>
+                <th scope="col">{{#str}}column_capabilities, tool_siteguardian{{/str}}</th><th scope="col">{{#str}}column_lastaccess, tool_siteguardian{{/str}}</th>
+                <th scope="col">{{#str}}column_protection, tool_siteguardian{{/str}}</th>
+            </tr></thead>
+            <tbody>
+                {{#dormant}}
+                <tr data-region="siteguardian-row">
+                    {{#canexecute}}<td><input type="checkbox" class="siteguardian-check" value="{{id}}" data-region="siteguardian-item" aria-label="{{name}}, {{role}}" {{^canrevoke}}disabled{{/canrevoke}}></td>{{/canexecute}}
+                    <td>
+                        {{#profileurl}}<a href="{{profileurl}}">{{name}}</a><br><span class="siteguardian-note">{{username}}</span>{{/profileurl}}
+                        {{^profileurl}}{{name}}{{/profileurl}}
+                        {{#suspended}}<span class="siteguardian-badge siteguardian-level-none">{{#str}}suspended, tool_siteguardian{{/str}}</span>{{/suspended}}
+                    </td>
+                    <td><a href="{{manageurl}}">{{role}}</a><br><span class="siteguardian-note">{{place}}</span></td>
+                    <td class="siteguardian-wrap">{{capabilities}}</td>
+                    <td>{{lastseen}}</td>
+                    <td>{{protection}}</td>
+                </tr>
+                {{/dormant}}
+            </tbody>
+        </table>
+    </div>
+    {{#canexecute}}<button type="button" class="btn btn-secondary" data-action="siteguardian-preview" data-cleanup="role_revocation" data-choice="1" data-title="{{#str}}action_role_revocation, tool_siteguardian{{/str}}" disabled>{{#str}}revokeselected, tool_siteguardian{{/str}}</button>{{/canexecute}}
+    {{/hasdormant}}
+</section>
+<section class="siteguardian-panel" aria-labelledby="siteguardian-allroles" data-region="siteguardian-filter">
+    <h3 id="siteguardian-allroles">{{#str}}security_all, tool_siteguardian{{/str}} ({{count}})</h3>
+    <label for="siteguardian-rolesearch" class="visually-hidden">{{#str}}search{{/str}}</label>
+    <input type="search" id="siteguardian-rolesearch" class="form-control siteguardian-search" data-action="siteguardian-search" placeholder="{{#str}}search{{/str}}">
+    <div class="siteguardian-scroll">
+        <table class="table siteguardian-table">
+            <caption class="visually-hidden">{{#str}}security_all, tool_siteguardian{{/str}}</caption>
+            <thead><tr>
+                <th scope="col">{{#str}}column_person, tool_siteguardian{{/str}}</th><th scope="col">{{#str}}column_role, tool_siteguardian{{/str}}</th>
+                <th scope="col">{{#str}}column_capabilities, tool_siteguardian{{/str}}</th><th scope="col">{{#str}}column_lastaccess, tool_siteguardian{{/str}}</th>
+                <th scope="col">{{#str}}column_protection, tool_siteguardian{{/str}}</th>
+            </tr></thead>
+            <tbody>
+                {{#all}}
+                <tr data-region="siteguardian-row">
+                    <td>
+                        {{#profileurl}}<a href="{{profileurl}}">{{name}}</a><br><span class="siteguardian-note">{{username}}</span>{{/profileurl}}
+                        {{^profileurl}}{{name}}{{/profileurl}}
+                        {{#suspended}}<span class="siteguardian-badge siteguardian-level-none">{{#str}}suspended, tool_siteguardian{{/str}}</span>{{/suspended}}
+                    </td>
+                    <td><a href="{{manageurl}}">{{role}}</a><br><span class="siteguardian-note">{{place}}</span></td>
+                    <td class="siteguardian-wrap">{{capabilities}}</td>
+                    <td>{{lastseen}}</td>
+                    <td>{{protection}}</td>
+                </tr>
+                {{/all}}
+            </tbody>
+        </table>
+    </div>
+    <p class="siteguardian-note">{{more}}</p>
+</section>

@@ -1,0 +1,179 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_siteguardian/tab_upgrade
+
+    Tab about plugins and the database.
+
+    Example context (json):
+    {
+        "hasscan": true,
+        "target": "6.0",
+        "targets": [
+            {
+                "value": 600,
+                "name": "6.0",
+                "selected": true
+            }
+        ],
+        "formurl": "#",
+        "sesskey": "abc",
+        "hasplugins": true,
+        "plugins": [
+            {
+                "component": "mod_example",
+                "name": "Example",
+                "release": "1.0",
+                "usage": 0,
+                "unused": true,
+                "supported": "4.5 - 5.3",
+                "verdict": "Not declared",
+                "level": "warning",
+                "privacy": "Declares personal data",
+                "noprivacy": false,
+                "update": false,
+                "hasdrift": true,
+                "drift": [
+                    "example: column 'x' is missing"
+                ]
+            }
+        ],
+        "summary": "1 additional plugin, 0 ready",
+        "envunknown": false,
+        "envpassed": false,
+        "envfailed": true,
+        "envadvice": false,
+        "envproblems": [
+            {
+                "name": "php",
+                "needed": "8.4",
+                "current": "8.3",
+                "required": true
+            }
+        ],
+        "pluginsurl": "#",
+        "exportplugins": "#",
+        "exportprivacy": "#",
+        "database": {
+            "supported": true,
+            "encoding": "utf8mb4_unicode_ci",
+            "tablecount": 490,
+            "size": "2 GB",
+            "tables": [
+                {
+                    "name": "logstore_standard_log",
+                    "rows": 100,
+                    "size": "1 GB"
+                }
+            ],
+            "wrongengine": "",
+            "wrongcollation": "",
+            "logrows": 100,
+            "logsize": "1 GB",
+            "logoldest": "1 Jan 2020",
+            "loglifetime": "Never deleted",
+            "logadvice": "",
+            "logurl": "#"
+        },
+        "canmanage": true
+    }
+}}
+{{^hasscan}}<p class="siteguardian-empty">{{#str}}noscanyet, tool_siteguardian{{/str}}</p>{{/hasscan}}
+{{#hasscan}}
+<section class="siteguardian-panel" aria-labelledby="siteguardian-plugins" data-region="siteguardian-filter">
+    <div class="siteguardian-panel-head">
+        <h3 id="siteguardian-plugins">{{#str}}upgradeto, tool_siteguardian, {{target}}{{/str}}</h3>
+        {{#canmanage}}
+        <form method="post" action="{{formurl}}" class="siteguardian-form">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="tab" value="upgrade">
+            <label for="siteguardian-target">{{#str}}target, tool_siteguardian{{/str}}</label>
+            <select id="siteguardian-target" name="target" class="form-control form-select">
+                {{#targets}}<option value="{{value}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/targets}}
+            </select>
+            <button type="submit" class="btn btn-secondary">{{#str}}check, tool_siteguardian{{/str}}</button>
+        </form>
+        {{/canmanage}}
+    </div>
+    <p>{{summary}}</p>
+    {{#envunknown}}<p class="alert alert-info">{{#str}}envunknown, tool_siteguardian{{/str}}</p>{{/envunknown}}
+    {{#envpassed}}<p class="alert alert-success">{{#str}}envpassed, tool_siteguardian{{/str}}</p>{{/envpassed}}
+    {{#envfailed}}<p class="alert alert-danger">{{#str}}envfailed, tool_siteguardian{{/str}}</p>{{/envfailed}}
+    {{#envadvice}}<p>{{#str}}envadvice, tool_siteguardian{{/str}}</p>{{/envadvice}}
+    <ul>
+        {{#envproblems}}<li>{{name}}{{#needed}}: {{#str}}envproblem, tool_siteguardian, { "needed": {{#quote}}{{needed}}{{/quote}}, "current": {{#quote}}{{current}}{{/quote}} }{{/str}}{{/needed}}</li>{{/envproblems}}
+    </ul>
+    {{^hasplugins}}<p class="siteguardian-empty">{{#str}}noplugins, tool_siteguardian{{/str}}</p>{{/hasplugins}}
+    {{#hasplugins}}
+    <label for="siteguardian-pluginsearch" class="visually-hidden">{{#str}}search{{/str}}</label>
+    <input type="search" id="siteguardian-pluginsearch" class="form-control siteguardian-search" data-action="siteguardian-search" placeholder="{{#str}}search{{/str}}">
+    <div class="siteguardian-scroll">
+        <table class="table siteguardian-table">
+            <caption class="visually-hidden">{{#str}}plugins, tool_siteguardian{{/str}}</caption>
+            <thead><tr>
+                <th scope="col">{{#str}}column_plugin, tool_siteguardian{{/str}}</th><th scope="col">{{#str}}column_usage, tool_siteguardian{{/str}}</th>
+                <th scope="col">{{#str}}column_supported, tool_siteguardian{{/str}}</th><th scope="col">{{#str}}column_result, tool_siteguardian{{/str}}</th>
+                <th scope="col">{{#str}}column_privacy, tool_siteguardian{{/str}}</th>
+            </tr></thead>
+            <tbody>
+                {{#plugins}}
+                <tr data-region="siteguardian-row">
+                    <td>{{name}}<br><span class="siteguardian-note">{{component}} {{release}}</span></td>
+                    <td>{{usage}}{{#unused}} <span class="siteguardian-badge siteguardian-level-warning">{{#str}}unused, tool_siteguardian{{/str}}</span>{{/unused}}</td>
+                    <td>{{supported}}</td>
+                    <td>
+                        <span class="siteguardian-badge siteguardian-level-{{level}}">{{verdict}}</span>
+                        {{#update}}<span class="siteguardian-badge siteguardian-level-info">{{#str}}updateavailable, tool_siteguardian{{/str}}</span>{{/update}}
+                        {{#hasdrift}}
+                        <details><summary>{{#str}}drift, tool_siteguardian{{/str}}</summary><ul>{{#drift}}<li>{{.}}</li>{{/drift}}</ul></details>
+                        {{/hasdrift}}
+                    </td>
+                    <td>{{privacy}}{{#noprivacy}} <span class="siteguardian-badge siteguardian-level-danger">{{#str}}gap, tool_siteguardian{{/str}}</span>{{/noprivacy}}</td>
+                </tr>
+                {{/plugins}}
+            </tbody>
+        </table>
+    </div>
+    {{/hasplugins}}
+    <a class="btn btn-secondary" href="{{exportplugins}}">{{#str}}exportplugins, tool_siteguardian{{/str}}</a>
+    <a class="btn btn-secondary" href="{{exportprivacy}}">{{#str}}exportprivacy, tool_siteguardian{{/str}}</a>
+</section>
+{{#database}}
+<section class="siteguardian-panel" aria-labelledby="siteguardian-database">
+    <h3 id="siteguardian-database">{{#str}}database, tool_siteguardian{{/str}}</h3>
+    {{^supported}}<p class="siteguardian-empty">{{#str}}dbunsupported, tool_siteguardian{{/str}}</p>{{/supported}}
+    {{#supported}}
+    <dl class="siteguardian-facts">
+        <div><dt>{{#str}}dbsize, tool_siteguardian{{/str}}</dt><dd>{{size}}</dd></div>
+        <div><dt>{{#str}}dbtables, tool_siteguardian{{/str}}</dt><dd>{{tablecount}}</dd></div>
+        <div><dt>{{#str}}dbencoding, tool_siteguardian{{/str}}</dt><dd class="siteguardian-wrap">{{encoding}}</dd></div>
+    </dl>
+    {{#wrongengine}}<p class="alert alert-warning">{{#str}}dbengine, tool_siteguardian, {{wrongengine}}{{/str}}</p>{{/wrongengine}}
+    {{#wrongcollation}}<p class="alert alert-warning">{{#str}}dbcollation, tool_siteguardian, {{wrongcollation}}{{/str}}</p>{{/wrongcollation}}
+    {{/supported}}
+    <h4>{{#str}}log, tool_siteguardian{{/str}}</h4>
+    <p>{{#str}}log_desc, tool_siteguardian, { "rows": {{logrows}}, "size": {{#quote}}{{logsize}}{{/quote}}, "oldest": {{#quote}}{{logoldest}}{{/quote}}, "lifetime": {{#quote}}{{loglifetime}}{{/quote}} }{{/str}}</p>
+    {{#logadvice}}<p class="alert alert-warning">{{logadvice}} <a href="{{logurl}}">{{#str}}settings{{/str}}</a></p>{{/logadvice}}
+    {{#supported}}
+    <h4>{{#str}}dblargest, tool_siteguardian{{/str}}</h4>
+    <ul class="siteguardian-list">
+        {{#tables}}<li><span>{{name}}</span><span>{{#str}}dbrow, tool_siteguardian, { "rows": {{rows}}, "size": {{#quote}}{{size}}{{/quote}} }{{/str}}</span></li>{{/tables}}
+    </ul>
+    {{/supported}}
+</section>
+{{/database}}
+{{/hasscan}}

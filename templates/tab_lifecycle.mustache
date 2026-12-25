@@ -1,0 +1,192 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_siteguardian/tab_lifecycle
+
+    Tab about old courses and backups.
+
+    Example context (json):
+    {
+        "haspolicies": true,
+        "policies": [
+            {
+                "id": 1,
+                "name": "Archive old courses",
+                "action": "course_archive",
+                "stage": "Archive",
+                "conditions": "All categories. 183 days after the end date.",
+                "enabled": false,
+                "stopped": false
+            }
+        ],
+        "hasshells": true,
+        "shelldays": 90,
+        "moreshells": "",
+        "shells": [
+            {
+                "id": 7,
+                "name": "Copy 1 of Biology",
+                "url": "#",
+                "enrolled": 0,
+                "learners": 0,
+                "created": "1 March 2025",
+                "lastaccess": "Never",
+                "protection": ""
+            }
+        ],
+        "hascourses": true,
+        "courses": [
+            {
+                "id": 9,
+                "name": "Chemistry 2023",
+                "url": "#",
+                "stage": "Archived",
+                "due": "",
+                "canexempt": true,
+                "cancancel": false,
+                "canrestore": true
+            }
+        ],
+        "archives": [
+            {
+                "name": "course-3-20261201-020000.mbz",
+                "size": "4 MB",
+                "created": "1 Dec 2026",
+                "url": "#"
+            }
+        ],
+        "canexecute": true,
+        "canmanage": true
+    }
+}}
+<section class="siteguardian-panel" aria-labelledby="siteguardian-policies">
+    <div class="siteguardian-panel-head">
+        <h3 id="siteguardian-policies">{{#str}}policies, tool_siteguardian{{/str}}</h3>
+        {{#canmanage}}
+        <div>
+            {{^haspolicies}}<button type="button" class="btn btn-secondary" data-action="siteguardian-presets">{{#str}}addpresets, tool_siteguardian{{/str}}</button>{{/haspolicies}}
+            <button type="button" class="btn btn-primary" data-action="siteguardian-edit" data-id="0">{{#str}}addpolicy, tool_siteguardian{{/str}}</button>
+        </div>
+        {{/canmanage}}
+    </div>
+    <p class="siteguardian-note">{{#str}}policies_desc, tool_siteguardian{{/str}}</p>
+    {{^haspolicies}}<p class="siteguardian-empty">{{#str}}nopolicies, tool_siteguardian{{/str}}</p>{{/haspolicies}}
+    <ul class="siteguardian-list">
+        {{#policies}}
+        <li data-policyid="{{id}}">
+            <div>
+                <strong>{{name}}</strong>
+                <span class="siteguardian-badge siteguardian-level-info">{{stage}}</span>
+                {{#enabled}}<span class="siteguardian-badge siteguardian-level-success">{{#str}}on, tool_siteguardian{{/str}}</span>{{/enabled}}
+                {{^enabled}}<span class="siteguardian-badge siteguardian-level-none">{{#str}}off, tool_siteguardian{{/str}}</span>{{/enabled}}
+                <p class="siteguardian-note">{{conditions}}</p>
+                {{#stopped}}<p class="siteguardian-warning">{{#str}}policystopped, tool_siteguardian{{/str}}</p>{{/stopped}}
+            </div>
+            <div class="siteguardian-list-end">
+                {{#canmanage}}
+                {{#enabled}}
+                <button type="button" class="btn btn-secondary btn-sm" data-action="siteguardian-preview" data-cleanup="{{action}}" data-policyid="{{id}}" data-title="{{name}}" {{^canexecute}}data-readonly="1"{{/canexecute}}>{{#str}}previewrun, tool_siteguardian{{/str}}</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-action="siteguardian-off" data-id="{{id}}">{{#str}}switchoff, tool_siteguardian{{/str}}</button>
+                {{/enabled}}
+                {{^enabled}}
+                <button type="button" class="btn btn-primary btn-sm" data-action="siteguardian-on" data-cleanup="{{action}}" data-policyid="{{id}}" data-title="{{name}}" {{^canexecute}}data-readonly="1"{{/canexecute}}>{{#str}}previewon, tool_siteguardian{{/str}}</button>
+                {{/enabled}}
+                <button type="button" class="btn btn-secondary btn-sm" data-action="siteguardian-edit" data-id="{{id}}" aria-label="{{#str}}editfor, tool_siteguardian, {{name}}{{/str}}">{{#str}}edit{{/str}}</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-action="siteguardian-delete" data-id="{{id}}" data-title="{{name}}" aria-label="{{#str}}deletefor, tool_siteguardian, {{name}}{{/str}}">{{#str}}delete{{/str}}</button>
+                {{/canmanage}}
+            </div>
+        </li>
+        {{/policies}}
+    </ul>
+</section>
+<section class="siteguardian-panel" aria-labelledby="siteguardian-shells" data-region="siteguardian-choice">
+    <h3 id="siteguardian-shells">{{#str}}shells, tool_siteguardian{{/str}}</h3>
+    <p class="siteguardian-note">{{#str}}shells_desc, tool_siteguardian, {{shelldays}}{{/str}}</p>
+    {{^hasshells}}<p class="siteguardian-empty">{{#str}}nothingfound, tool_siteguardian{{/str}}</p>{{/hasshells}}
+    {{#hasshells}}
+    <div class="siteguardian-scroll">
+        <table class="table siteguardian-table">
+            <caption class="visually-hidden">{{#str}}shells, tool_siteguardian{{/str}}</caption>
+            <thead><tr>
+                {{#canexecute}}<th scope="col"><input type="checkbox" class="siteguardian-check" data-action="siteguardian-all" aria-label="{{#str}}selectall, tool_siteguardian{{/str}}"></th>{{/canexecute}}
+                <th scope="col">{{#str}}column_course, tool_siteguardian{{/str}}</th><th scope="col">{{#str}}column_enrolled, tool_siteguardian{{/str}}</th>
+                <th scope="col">{{#str}}column_created, tool_siteguardian{{/str}}</th><th scope="col">{{#str}}column_lastaccess, tool_siteguardian{{/str}}</th>
+                <th scope="col">{{#str}}column_protection, tool_siteguardian{{/str}}</th>
+            </tr></thead>
+            <tbody>
+                {{#shells}}
+                <tr>
+                    {{#canexecute}}<td><input type="checkbox" class="siteguardian-check" value="{{id}}" data-region="siteguardian-item" aria-label="{{name}}" {{#protection}}disabled{{/protection}}></td>{{/canexecute}}
+                    <td><a href="{{url}}">{{name}}</a></td>
+                    <td>{{#str}}enrolledlearners, tool_siteguardian, { "enrolled": {{enrolled}}, "learners": {{learners}} }{{/str}}</td>
+                    <td>{{created}}</td>
+                    <td>{{lastaccess}}</td>
+                    <td>{{protection}}</td>
+                </tr>
+                {{/shells}}
+            </tbody>
+        </table>
+    </div>
+    <p class="siteguardian-note">{{moreshells}}</p>
+    {{#canexecute}}
+    <button type="button" class="btn btn-secondary" data-action="siteguardian-preview" data-cleanup="shell_archive" data-choice="1" data-title="{{#str}}action_shell_archive, tool_siteguardian{{/str}}" disabled>{{#str}}archiveselected, tool_siteguardian{{/str}}</button>
+    <button type="button" class="btn btn-secondary" data-action="siteguardian-preview" data-cleanup="shell_delete" data-choice="1" data-title="{{#str}}action_shell_delete, tool_siteguardian{{/str}}" disabled>{{#str}}deleteselected, tool_siteguardian{{/str}}</button>
+    {{/canexecute}}
+    {{/hasshells}}
+</section>
+<section class="siteguardian-panel" aria-labelledby="siteguardian-courses">
+    <h3 id="siteguardian-courses">{{#str}}courses, tool_siteguardian{{/str}}</h3>
+    {{^hascourses}}<p class="siteguardian-empty">{{#str}}nocourses, tool_siteguardian{{/str}}</p>{{/hascourses}}
+    {{#hascourses}}
+    <div class="siteguardian-scroll">
+        <table class="table siteguardian-table">
+            <caption class="visually-hidden">{{#str}}courses, tool_siteguardian{{/str}}</caption>
+            <thead><tr>
+                <th scope="col">{{#str}}column_course, tool_siteguardian{{/str}}</th><th scope="col">{{#str}}column_state, tool_siteguardian{{/str}}</th>
+                <th scope="col">{{#str}}column_due, tool_siteguardian{{/str}}</th><th scope="col">{{#str}}actions{{/str}}</th>
+            </tr></thead>
+            <tbody>
+                {{#courses}}
+                <tr>
+                    <td><a href="{{url}}">{{name}}</a></td>
+                    <td>{{stage}}</td>
+                    <td>{{due}}</td>
+                    <td>
+                        {{#canmanage}}
+                        {{#cancancel}}<button type="button" class="btn btn-secondary btn-sm" data-action="siteguardian-course" data-id="{{id}}" data-operation="cancel">{{#str}}op_cancel, tool_siteguardian{{/str}}</button>{{/cancancel}}
+                        {{#canrestore}}<button type="button" class="btn btn-secondary btn-sm" data-action="siteguardian-course" data-id="{{id}}" data-operation="restore">{{#str}}op_restore, tool_siteguardian{{/str}}</button>{{/canrestore}}
+                        {{#canexempt}}<button type="button" class="btn btn-secondary btn-sm" data-action="siteguardian-course" data-id="{{id}}" data-operation="exempt">{{#str}}op_exempt, tool_siteguardian{{/str}}</button>{{/canexempt}}
+                        {{^canexempt}}<button type="button" class="btn btn-secondary btn-sm" data-action="siteguardian-course" data-id="{{id}}" data-operation="include">{{#str}}op_include, tool_siteguardian{{/str}}</button>{{/canexempt}}
+                        {{/canmanage}}
+                    </td>
+                </tr>
+                {{/courses}}
+            </tbody>
+        </table>
+    </div>
+    {{/hascourses}}
+</section>
+{{#canexecute}}
+<section class="siteguardian-panel" aria-labelledby="siteguardian-archives">
+    <h3 id="siteguardian-archives">{{#str}}archives, tool_siteguardian{{/str}}</h3>
+    <p class="siteguardian-note">{{#str}}archives_desc, tool_siteguardian{{/str}}</p>
+    {{^archives}}<p class="siteguardian-empty">{{#str}}nothingfound, tool_siteguardian{{/str}}</p>{{/archives}}
+    <ul class="siteguardian-list">
+        {{#archives}}<li><a href="{{url}}">{{name}}</a><span>{{size}}, {{created}}</span></li>{{/archives}}
+    </ul>
+</section>
+{{/canexecute}}

@@ -1,0 +1,67 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_siteguardian/tab_log
+
+    Everything that was previewed and done.
+
+    Example context (json):
+    {
+        "hasentries": true,
+        "entries": [
+            {
+                "time": "1 Dec 2026",
+                "user": "Sam Reed",
+                "action": "Old draft files",
+                "summary": "Ids: 5, 6",
+                "items": 2,
+                "size": "5 MB",
+                "dryrun": true
+            }
+        ],
+        "exporturl": "#",
+        "paging": ""
+    }
+}}
+<section class="siteguardian-panel" aria-labelledby="siteguardian-log">
+    <div class="siteguardian-panel-head">
+        <h3 id="siteguardian-log">{{#str}}tab_log, tool_siteguardian{{/str}}</h3>
+        <a class="btn btn-secondary" href="{{exporturl}}">{{#str}}exportlog, tool_siteguardian{{/str}}</a>
+    </div>
+    {{^hasentries}}<p class="siteguardian-empty">{{#str}}nothingyet, tool_siteguardian{{/str}}</p>{{/hasentries}}
+    {{#hasentries}}
+    <div class="siteguardian-scroll">
+        <table class="table siteguardian-table">
+            <caption class="visually-hidden">{{#str}}tab_log, tool_siteguardian{{/str}}</caption>
+            <thead><tr>
+                <th scope="col">{{#str}}column_time, tool_siteguardian{{/str}}</th><th scope="col">{{#str}}column_user, tool_siteguardian{{/str}}</th><th scope="col">{{#str}}column_action, tool_siteguardian{{/str}}</th>
+                <th scope="col">{{#str}}column_items, tool_siteguardian{{/str}}</th><th scope="col">{{#str}}column_size, tool_siteguardian{{/str}}</th><th scope="col">{{#str}}column_summary, tool_siteguardian{{/str}}</th>
+            </tr></thead>
+            <tbody>
+                {{#entries}}
+                <tr>
+                    <td>{{time}}</td><td>{{user}}</td>
+                    <td>{{action}} {{#dryrun}}<span class="siteguardian-badge siteguardian-level-info">{{#str}}preview, tool_siteguardian{{/str}}</span>{{/dryrun}}</td>
+                    <td>{{items}}</td><td>{{size}}</td><td class="siteguardian-wrap">{{summary}}</td>
+                </tr>
+                {{/entries}}
+            </tbody>
+        </table>
+    </div>
+    {{{paging}}}
+    {{/hasentries}}
+</section>

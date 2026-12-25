@@ -1,0 +1,103 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_siteguardian/tab_triage
+
+    Tab about failed tasks.
+
+    Example context (json):
+    {
+        "days": 7,
+        "hasclusters": true,
+        "clusters": [
+            {
+                "key": "abc",
+                "classname": "core\\task\\automated_backup_task",
+                "component": "moodle",
+                "exception": "moodle_exception",
+                "message": "Disk full",
+                "count": 18,
+                "last": "10 minutes ago",
+                "level": "critical",
+                "levelname": "Critical",
+                "kind": "scheduled",
+                "kindname": "Scheduled",
+                "canretry": true,
+                "resolved": false,
+                "logurl": "#"
+            }
+        ],
+        "useai": true,
+        "policyaccepted": true,
+        "canexecute": true
+    }
+}}
+<div class="{{#useai}}siteguardian-split{{/useai}}" data-region="siteguardian-triage" data-policyaccepted="{{#policyaccepted}}1{{/policyaccepted}}">
+    <section class="siteguardian-panel" aria-labelledby="siteguardian-clusters" data-region="siteguardian-filter">
+        <h3 id="siteguardian-clusters">{{#str}}failedtasks, tool_siteguardian{{/str}}</h3>
+        <p class="siteguardian-note">{{#str}}failedtasks_desc, tool_siteguardian, {{days}}{{/str}}</p>
+        {{^hasclusters}}<p class="siteguardian-empty">{{#str}}nofailures, tool_siteguardian{{/str}}</p>{{/hasclusters}}
+        {{#hasclusters}}
+        <div class="siteguardian-form">
+            <label for="siteguardian-tasksearch" class="visually-hidden">{{#str}}search{{/str}}</label>
+            <input type="search" id="siteguardian-tasksearch" class="form-control siteguardian-search" data-action="siteguardian-search" placeholder="{{#str}}search{{/str}}">
+            <label for="siteguardian-level">{{#str}}show, tool_siteguardian{{/str}}</label>
+            <select id="siteguardian-level" class="form-control form-select" data-action="siteguardian-level">
+                <option value="open">{{#str}}level_open, tool_siteguardian{{/str}}</option>
+                <option value="critical">{{#str}}level_critical, tool_siteguardian{{/str}}</option>
+                <option value="warning">{{#str}}level_warning, tool_siteguardian{{/str}}</option>
+                <option value="scheduled">{{#str}}kind_scheduled, tool_siteguardian{{/str}}</option>
+                <option value="all">{{#str}}all{{/str}}</option>
+            </select>
+        </div>
+        <div class="siteguardian-scroll">
+            <table class="table siteguardian-table">
+                <caption class="visually-hidden">{{#str}}failedtasks, tool_siteguardian{{/str}}</caption>
+                <thead><tr>
+                    <th scope="col">{{#str}}column_task, tool_siteguardian{{/str}}</th><th scope="col">{{#str}}column_failures, tool_siteguardian{{/str}}</th>
+                    <th scope="col">{{#str}}column_last, tool_siteguardian{{/str}}</th><th scope="col">{{#str}}actions{{/str}}</th>
+                </tr></thead>
+                <tbody>
+                    {{#clusters}}
+                    <tr data-region="siteguardian-row" data-level="{{level}}" data-kind="{{kind}}">
+                        <td class="siteguardian-wrap">
+                            <strong>{{classname}}</strong>
+                            <span class="siteguardian-badge siteguardian-level-{{level}}">{{levelname}}</span>
+                            <br>{{message}}<br><span class="siteguardian-note">{{kindname}} {{exception}}</span>
+                        </td>
+                        <td>{{count}}</td>
+                        <td>{{last}}</td>
+                        <td>
+                            {{#logurl}}<a class="btn btn-secondary btn-sm" href="{{logurl}}">{{#str}}viewlog, tool_siteguardian{{/str}}</a>{{/logurl}}
+                            {{#canexecute}}{{#canretry}}<button type="button" class="btn btn-secondary btn-sm" data-action="siteguardian-retry" data-key="{{key}}" aria-label="{{#str}}retryfor, tool_siteguardian, {{classname}}{{/str}}">{{#str}}retry, tool_siteguardian{{/str}}</button>{{/canretry}}{{/canexecute}}
+                            {{#useai}}<button type="button" class="btn btn-primary btn-sm" data-action="siteguardian-explain" data-key="{{key}}" data-title="{{classname}}" aria-label="{{#str}}explainfor, tool_siteguardian, {{classname}}{{/str}}">{{#str}}explain, tool_siteguardian{{/str}}</button>{{/useai}}
+                        </td>
+                    </tr>
+                    {{/clusters}}
+                </tbody>
+            </table>
+        </div>
+        {{/hasclusters}}
+    </section>
+    {{#useai}}
+    <section class="siteguardian-panel" aria-labelledby="siteguardian-ai">
+        <h3 id="siteguardian-ai">{{#str}}aititle, tool_siteguardian{{/str}}</h3>
+        <p class="siteguardian-note">{{#str}}aidesc, tool_siteguardian{{/str}}</p>
+        <div data-region="siteguardian-answer" aria-live="polite"><p class="siteguardian-empty">{{#str}}aichoose, tool_siteguardian{{/str}}</p></div>
+    </section>
+    {{/useai}}
+</div>

@@ -1,0 +1,298 @@
+/* Styles of the dashboard. Colours come from the theme, with a fallback for Moodle 4.5, so that dark mode works. */
+.siteguardian {
+    --siteguardian-border: var(--bs-border-color, #dee2e6);
+    --siteguardian-soft: var(--bs-secondary-color, #5b636a);
+    --siteguardian-surface: var(--bs-body-bg, #fff);
+    --siteguardian-tint: var(--bs-tertiary-bg, #f8f9fa);
+}
+
+.siteguardian-head,
+.siteguardian-panel-head,
+.siteguardian-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+}
+
+.siteguardian-head,
+.siteguardian-panel-head {
+    justify-content: space-between;
+}
+
+.siteguardian-form .form-control {
+    width: auto;
+}
+
+.siteguardian-form label {
+    margin: 0;
+}
+
+.siteguardian-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    gap: 1rem;
+    margin: 1rem 0 1.5rem;
+}
+
+.siteguardian-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 1rem;
+    border: 1px solid var(--siteguardian-border);
+    border-top: 4px solid var(--siteguardian-level, var(--siteguardian-border));
+    border-radius: 0.5rem;
+    background: var(--siteguardian-surface);
+    color: inherit;
+    text-decoration: none;
+}
+
+/* The dark mode of Moodle underlines all links in the content. A card is recognised by its frame. */
+[data-bs-theme="dark"] #page-content #region-main a.siteguardian-card {
+    text-decoration: none;
+}
+
+.siteguardian-card:hover,
+.siteguardian-card:focus {
+    color: inherit;
+    background: var(--siteguardian-tint);
+    text-decoration: none;
+}
+
+.siteguardian-card-title {
+    font-weight: 600;
+}
+
+.siteguardian-card-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.siteguardian-card-detail,
+.siteguardian-note {
+    color: var(--siteguardian-soft);
+    font-size: 0.875rem;
+}
+
+.siteguardian-level-success {
+    --siteguardian-level: #357a32;
+}
+
+.siteguardian-level-info {
+    --siteguardian-level: #0f6cbf;
+}
+
+.siteguardian-level-warning {
+    --siteguardian-level: #a05a00;
+}
+
+.siteguardian-level-danger,
+.siteguardian-level-critical {
+    --siteguardian-level: #ca3120;
+}
+
+.siteguardian-level-none,
+.siteguardian-level-resolved {
+    --siteguardian-level: #5b636a;
+}
+
+.siteguardian-badge {
+    display: inline-block;
+    padding: 0.1rem 0.5rem;
+    border-radius: 1rem;
+    background: var(--siteguardian-level);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.siteguardian-content {
+    padding-top: 1rem;
+}
+
+.siteguardian-panel {
+    margin-bottom: 1.5rem;
+    padding: 1rem;
+    border: 1px solid var(--siteguardian-border);
+    border-radius: 0.5rem;
+    background: var(--siteguardian-surface);
+}
+
+.siteguardian-panel h3 {
+    font-size: 1.15rem;
+}
+
+.siteguardian-panel h4 {
+    margin-top: 1rem;
+    font-size: 1rem;
+}
+
+.siteguardian-columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    gap: 0 1.5rem;
+}
+
+.siteguardian-split {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 0 1.5rem;
+    align-items: start;
+}
+
+.siteguardian-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 2rem;
+}
+
+.siteguardian-facts dt {
+    color: var(--siteguardian-soft);
+    font-size: 0.875rem;
+    font-weight: 400;
+}
+
+.siteguardian-facts dd {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 600;
+}
+
+.siteguardian-list,
+.siteguardian-bars {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.siteguardian-list > li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 0;
+    border-top: 1px solid var(--siteguardian-border);
+}
+
+.siteguardian-list > li > :first-child {
+    flex: 1 1 16rem;
+    min-width: 0;
+}
+
+.siteguardian-list p {
+    margin: 0;
+}
+
+.siteguardian-list-end {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.siteguardian-bars > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 1rem;
+    padding: 0.4rem 0;
+}
+
+.siteguardian-bar-name {
+    overflow-wrap: anywhere;
+}
+
+.siteguardian-bar,
+.siteguardian-bars .siteguardian-note {
+    grid-column: 1 / -1;
+}
+
+.siteguardian-bar {
+    height: 0.5rem;
+    border-radius: 0.25rem;
+    background: var(--siteguardian-border);
+}
+
+.siteguardian-bar > span {
+    display: block;
+    height: 100%;
+    min-width: 2px;
+    border-radius: 0.25rem;
+    background: #0f6cbf;
+}
+
+.siteguardian-scroll {
+    overflow-x: auto;
+}
+
+.siteguardian-table td .btn {
+    margin: 0.1rem 0;
+}
+
+.siteguardian-wrap {
+    overflow-wrap: anywhere;
+}
+
+.siteguardian-check {
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
+.siteguardian-search {
+    max-width: 20rem;
+    margin-bottom: 0.75rem;
+}
+
+.siteguardian-form .siteguardian-search {
+    margin-bottom: 0;
+}
+
+.siteguardian-empty {
+    padding: 0.75rem 0;
+    color: var(--siteguardian-soft);
+}
+
+.siteguardian-warning {
+    padding-left: 0.75rem;
+    border-left: 4px solid #a05a00;
+}
+
+.siteguardian-lines {
+    white-space: pre-line;
+}
+
+.siteguardian-command {
+    display: flex;
+    gap: 0.5rem;
+    align-items: start;
+    margin-bottom: 0.5rem;
+}
+
+.siteguardian-code {
+    flex: 1;
+    min-width: 0;
+    margin: 0 0 0.5rem;
+    padding: 0.5rem;
+    border: 1px solid var(--bs-border-color, #dee2e6);
+    border-radius: 0.25rem;
+    color: inherit;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.siteguardian-preview-list {
+    max-height: 20rem;
+    overflow-y: auto;
+}
+
+.siteguardian-preview-list > li {
+    border-top: 1px solid var(--bs-border-color, #dee2e6);
+}
+
+@media (max-width: 991px) {
+    .siteguardian-split {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
