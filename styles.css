@@ -30,7 +30,7 @@
 
 .siteguardian-cards {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
     gap: 1rem;
     margin: 1rem 0 1.5rem;
 }
@@ -127,6 +127,106 @@
 .siteguardian-panel h4 {
     margin-top: 1rem;
     font-size: 1rem;
+}
+
+.siteguardian-headline {
+    font-size: 1.5rem;
+}
+
+.siteguardian-steps {
+    margin: 0 0 1.5rem;
+    padding: 0;
+    list-style: none;
+    counter-reset: siteguardian-step;
+}
+
+.siteguardian-step {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    align-items: center;
+    margin-bottom: 0.75rem;
+    padding: 1rem;
+    border: 1px solid var(--siteguardian-border);
+    border-left: 4px solid var(--siteguardian-level);
+    border-radius: 0.5rem;
+    background: var(--siteguardian-surface);
+    counter-increment: siteguardian-step;
+}
+
+.siteguardian-step::before {
+    align-self: flex-start;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--siteguardian-tint);
+    font-weight: 700;
+    line-height: 2rem;
+    text-align: center;
+    content: counter(siteguardian-step);
+}
+
+.siteguardian-step-text {
+    flex: 1 1 16rem;
+    min-width: 0;
+}
+
+.siteguardian-step-text h4 {
+    font-size: 1.05rem;
+}
+
+.siteguardian-step-text p {
+    margin-bottom: 0.35rem;
+}
+
+.siteguardian-subtabs {
+    gap: 0.25rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--siteguardian-border);
+}
+
+.siteguardian-subtabs a {
+    display: block;
+    padding: 0.35rem 0.75rem;
+    border-radius: 1rem;
+}
+
+.siteguardian-subtabs a.siteguardian-current {
+    background: var(--siteguardian-tint);
+    color: inherit;
+    font-weight: 600;
+}
+
+.siteguardian-where {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 2rem;
+    justify-content: space-between;
+    margin-top: 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: 0.5rem;
+    background: var(--siteguardian-tint);
+}
+
+.siteguardian-where p {
+    margin: 0;
+}
+
+.siteguardian-where ul {
+    margin: 0.25rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.siteguardian-where li {
+    padding: 0.15rem 0;
+}
+
+.siteguardian-where-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    align-items: flex-start;
 }
 
 .siteguardian-columns {

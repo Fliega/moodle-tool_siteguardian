@@ -22,7 +22,8 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {confirm, execute, listen, preview, reload, request} from 'tool_siteguardian/common';
+import {getString} from 'core/str';
+import {confirm, execute, listen, preview, reload, request, toast} from 'tool_siteguardian/common';
 
 /** Scan that shows the result of a cleanup. */
 const SECTIONS = {
@@ -34,19 +35,24 @@ const SECTIONS = {
     'course_delete': 'lifecycle',
 };
 
-/** Scans in the order in which they run, one request each, so that none takes too long. */
-const SCANS = ['storage', 'lifecycle', 'upgrade', 'database', 'security', 'tasks'];
-
 /**
- * Runs all scans.
+ * Runs all scans, one request each, so that none takes too long. The button tells how far it is.
  *
+ * @param {HTMLButtonElement} button
  * @return {Promise<void>}
  */
-const scan = async() => {
-    for (const section of SCANS) {
-        await request('run_scan', {section});
+const scan = async(button) => {
+    const sections = button.dataset.scans.split(',');
+    const title = button.textContent;
+    try {
+        for (const [index, section] of sections.entries()) {
+            button.textContent = await getString('scanning', 'tool_siteguardian', {done: index + 1, total: sections.length});
+            await request('run_scan', {section});
+        }
+        reload();
+    } finally {
+        button.textContent = title;
     }
-    reload();
 };
 
 /**
@@ -118,6 +124,10 @@ export const init = () => {
                 await request('accept_baseline');
                 reload();
             }
+        },
+        'siteguardian-copy': async(button) => {
+            await navigator.clipboard.writeText(button.dataset.text);
+            await toast('copied');
         },
     });
     root.addEventListener('input', (event) => {

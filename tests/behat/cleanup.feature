@@ -24,11 +24,11 @@ Feature: Look at a site and clean it up
     Given I log in as "admin"
     And I run the scheduled task "\tool_siteguardian\task\daily_hygiene_scan"
     When I am on the "tool_siteguardian > Files" page
-    And I click on "Courses" "link" in the ".siteguardian-tabs" "css_element"
+    And I click on "Courses" "link" in the ".siteguardian-subtabs" "css_element"
     Then I should see "Policies"
     When I follow "Upgrade"
     Then I should see "Site Guardian"
-    And I follow "Failed tasks"
+    And I follow "Tasks"
     And I follow "Rights"
     Then I should see "All far-reaching rights"
     When I click on "Log" "link" in the ".siteguardian-tabs" "css_element"
@@ -36,7 +36,7 @@ Feature: Look at a site and clean it up
 
   Scenario: Find a failed task and start it again
     Given the task "core\task\cache_cron_task" has failed with "Disk is full"
-    And I am on the "tool_siteguardian > Failed tasks" page logged in as "admin"
+    And I am on the "tool_siteguardian > Tasks" page logged in as "admin"
     When I should see "Disk is full"
     And I click on "Try again" "button" in the "Disk is full" "table_row"
     And I click on "Try again" "button" in the "Try again" "dialogue"

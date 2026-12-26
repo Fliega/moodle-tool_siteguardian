@@ -19,11 +19,13 @@ declare(strict_types=1);
 namespace tool_siteguardian\output;
 
 use renderer_base;
-use tool_siteguardian\audit\plugin_scanner;
+use tool_siteguardian\advice\advisor;
+use tool_siteguardian\advice\rules;
+use tool_siteguardian\audit\scan_runner;
 use tool_siteguardian\audit\snapshot_store;
 
 /**
- * The page: four key figures, tabs and the content of one tab.
+ * The page: the way through all parts of the plugin, and the content of one tab.
  *
  * @package    tool_siteguardian
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
@@ -33,12 +35,34 @@ use tool_siteguardian\audit\snapshot_store;
 class dashboard implements \renderable, \templatable {
     /** @var string[] Class of each tab */
     public const TABS = [
+        'overview' => tab_overview::class,
+        'triage' => tab_triage::class,
+        'upgrade' => tab_upgrade::class,
         'storage' => tab_storage::class,
         'lifecycle' => tab_lifecycle::class,
-        'upgrade' => tab_upgrade::class,
-        'triage' => tab_triage::class,
         'security' => tab_security::class,
         'log' => tab_log::class,
+    ];
+
+    /** @var string[][] Tabs in each entry of the navigation, so that the first row stays short */
+    private const GROUPS = [
+        'overview' => ['overview'],
+        'operation' => ['triage'],
+        'change' => ['upgrade'],
+        'cleanup' => ['storage', 'lifecycle'],
+        'rights' => ['security'],
+        'history' => ['log'],
+    ];
+
+    /** @var string[][] Tabs that people often need next */
+    private const RELATED = [
+        'overview' => [],
+        'triage' => ['upgrade', 'storage'],
+        'upgrade' => ['triage', 'storage'],
+        'storage' => ['lifecycle', 'triage'],
+        'lifecycle' => ['storage', 'log'],
+        'security' => ['log'],
+        'log' => ['lifecycle', 'security'],
     ];
 
     /**
@@ -60,14 +84,6 @@ class dashboard implements \renderable, \templatable {
 
     #[\Override]
     public function export_for_template(renderer_base $output): array {
-        $tabs = [];
-        foreach (array_keys(self::TABS) as $name) {
-            $tabs[] = [
-                'name' => get_string('tab_' . $name, 'tool_siteguardian'),
-                'url' => (new \moodle_url($this->url, ['tab' => $name]))->out(false),
-                'active' => $name === $this->tab,
-            ];
-        }
         $latest = snapshot_store::latest('storage');
         $class = self::TABS[$this->tab];
         $context = \core\context\system::instance();
@@ -75,8 +91,8 @@ class dashboard implements \renderable, \templatable {
             'version' => (string) get_config('tool_siteguardian', 'version'),
             'scanned' => $latest ? userdate($latest['timecreated']) : '',
             'hasscan' => (bool) $latest,
-            'cards' => self::cards(),
-            'tabs' => $tabs,
+            'scans' => implode(',', scan_runner::names()),
+            'where' => $this->where((bool) $latest),
             'content' => $output->render_from_template(
                 'tool_siteguardian/tab_' . $this->tab,
                 (new $class($this->url, $this->page))->export_for_template($output) + [
@@ -84,68 +100,82 @@ class dashboard implements \renderable, \templatable {
                     'canmanage' => has_capability('tool/siteguardian:managepolicies', $context),
                 ]
             ),
-        ];
+        ] + $this->navigation();
     }
 
     /**
-     * The four key figures.
+     * Both rows of the navigation. The second one shows the tabs of the open group.
      *
-     * @return array[]
-     */
-    private static function cards(): array {
-        $storage = snapshot_store::metrics('storage');
-        $lifecycle = snapshot_store::metrics('lifecycle');
-        $upgrade = snapshot_store::metrics('upgrade');
-        $security = snapshot_store::metrics('security');
-        $share = !empty($storage['physical']) ? round(100 * $storage['reclaimable'] / $storage['physical'], 1) : 0;
-        $alerts = $security['alerts'] ?? 0;
-        $stopped = $upgrade && ($upgrade['blockers'] || $upgrade['environment']['known'] && !$upgrade['environment']['passed']);
-        return [
-            self::card(
-                'storage',
-                $storage ? display_size($storage['reclaimable']) : null,
-                $share >= 10 ? 'warning' : 'success',
-                $share
-            ),
-            self::card(
-                'lifecycle',
-                $lifecycle ? (string) $lifecycle['inactive'] : null,
-                'info',
-                $lifecycle['inactivedays'] ?? 0
-            ),
-            self::card(
-                'upgrade',
-                $upgrade ? $upgrade['score'] . ' %' : null,
-                $stopped ? 'danger' : 'success',
-                (object) [
-                    'target' => plugin_scanner::branch_name((int) ($upgrade['target'] ?? 0)),
-                    'unused' => $upgrade['unused'] ?? 0,
-                    'blockers' => $upgrade['blockers'] ?? 0,
-                ]
-            ),
-            self::card('security', $security ? (string) $alerts : null, $alerts ? 'danger' : 'success', (object) [
-                'drift' => $security['drift'] ?? 0,
-                'dormant' => $security['dormant'] ?? 0,
-            ]),
-        ];
-    }
-
-    /**
-     * One key figure.
-     *
-     * @param string $name Name of the tab
-     * @param string|null $value Null if there is no scan yet
-     * @param string $level
-     * @param mixed $detail Values for the text below
      * @return array
      */
-    private static function card(string $name, ?string $value, string $level, $detail): array {
+    private function navigation(): array {
+        $groups = [];
+        $tabs = [];
+        foreach (self::GROUPS as $name => $members) {
+            $active = in_array($this->tab, $members, true);
+            $groups[] = [
+                // A group with one tab has the name of that tab.
+                'name' => get_string(count($members) > 1 ? 'group_' . $name : 'tab_' . $members[0], 'tool_siteguardian'),
+                'url' => $this->address($members[0]),
+                'active' => $active,
+            ];
+            if ($active && count($members) > 1) {
+                $tabs = array_map(fn($tab) => $this->tab_link($tab) + ['active' => $tab === $this->tab], $members);
+            }
+        }
+        return ['groups' => $groups, 'tabs' => $tabs, 'hastabs' => (bool) $tabs];
+    }
+
+    /**
+     * Strip above every tab but the first: what is open here, where to go next, and the way back.
+     *
+     * @param bool $scanned
+     * @return array Empty on the first tab
+     */
+    private function where(bool $scanned): array {
+        if ($this->tab === 'overview') {
+            return [];
+        }
+        $here = [];
+        $all = [];
+        foreach ($scanned ? advisor::current() : [] as $finding) {
+            $all[$finding->rule] = true;
+            if (rules::tab($finding->rule) === $this->tab) {
+                $here[$finding->rule] ??= [
+                    'title' => rules::title($finding->rule),
+                    'level' => board::COLOURS[$finding->level],
+                    'levelname' => get_string(board::NAMES[$finding->level], 'tool_siteguardian'),
+                    'url' => rules::url($finding->rule)->out(false),
+                ];
+            }
+        }
         return [
-            'title' => get_string('card_' . $name, 'tool_siteguardian'),
-            'value' => $value ?? get_string('notscanned', 'tool_siteguardian'),
-            'level' => $value === null ? 'none' : $level,
-            'detail' => $value === null ? '' : get_string('card_' . $name . '_detail', 'tool_siteguardian', $detail),
-            'url' => (new \moodle_url('/admin/tool/siteguardian/index.php', ['tab' => $name]))->out(false),
+            'backurl' => $this->address('overview'),
+            'open' => count($all),
+            'here' => array_values($here),
+            'hashere' => (bool) $here,
+            'fine' => $scanned && !$here,
+            'related' => array_map([$this, 'tab_link'], self::RELATED[$this->tab]),
         ];
+    }
+
+    /**
+     * Name and address of a tab.
+     *
+     * @param string $tab
+     * @return array
+     */
+    private function tab_link(string $tab): array {
+        return ['name' => get_string('tab_' . $tab, 'tool_siteguardian'), 'url' => $this->address($tab)];
+    }
+
+    /**
+     * Address of a tab.
+     *
+     * @param string $tab
+     * @return string
+     */
+    private function address(string $tab): string {
+        return (new \moodle_url($this->url, ['tab' => $tab]))->out(false);
     }
 }

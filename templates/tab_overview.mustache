@@ -1,0 +1,100 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_siteguardian/tab_overview
+
+    First tab: the state of all areas, and what to do next, the most urgent first.
+
+    Example context (json):
+    {
+        "hasscan": true,
+        "headline": "Things that need you: 2",
+        "clear": false,
+        "cards": [
+            {
+                "title": "Files",
+                "value": "148.4 GB",
+                "level": "info",
+                "state": "Good to know",
+                "detail": "can be freed",
+                "url": "#"
+            }
+        ],
+        "steps": [
+            {
+                "level": "danger",
+                "levelname": "Solve now",
+                "title": "Plugins that do not fit the new version",
+                "single": "",
+                "why": "Moodle stops the upgrade because of these plugins.",
+                "todo": "Look for an update.",
+                "items": ["mod_example does not work with the chosen version of Moodle."],
+                "count": 2,
+                "more": "and 1 more",
+                "url": "#",
+                "button": "Open Upgrade"
+            }
+        ]
+    }
+}}
+{{^hasscan}}
+<section class="siteguardian-panel siteguardian-start" aria-labelledby="siteguardian-start">
+    <h3 id="siteguardian-start">{{#str}}overview_first, tool_siteguardian{{/str}}</h3>
+    <p>{{#str}}overview_first_desc, tool_siteguardian{{/str}}</p>
+</section>
+{{/hasscan}}
+{{#hasscan}}
+<section aria-labelledby="siteguardian-board">
+    <h3 id="siteguardian-board" class="siteguardian-headline">{{headline}}</h3>
+    <div class="siteguardian-cards">
+        {{#cards}}
+        <a class="siteguardian-card siteguardian-level-{{level}}" href="{{url}}">
+            <span class="siteguardian-card-title">{{title}}</span>
+            <span class="siteguardian-card-value">{{value}}</span>
+            <span class="siteguardian-card-detail">{{detail}}</span>
+            {{#state}}<span><span class="siteguardian-badge siteguardian-level-{{level}}">{{state}}</span></span>{{/state}}
+        </a>
+        {{/cards}}
+    </div>
+</section>
+<section aria-labelledby="siteguardian-next">
+    <h3 id="siteguardian-next">{{#str}}overview_next, tool_siteguardian{{/str}}</h3>
+    {{#clear}}<p class="siteguardian-note">{{#str}}overview_clear_desc, tool_siteguardian{{/str}}</p>{{/clear}}
+    {{^clear}}
+    <p class="siteguardian-note">{{#str}}overview_next_desc, tool_siteguardian{{/str}}</p>
+    <ol class="siteguardian-steps">
+        {{#steps}}
+        <li class="siteguardian-step siteguardian-level-{{level}}">
+            <div class="siteguardian-step-text">
+                <h4>{{title}} <span class="siteguardian-badge siteguardian-level-{{level}}">{{levelname}}</span></h4>
+                {{#single}}<p>{{single}}</p>{{/single}}
+                <p class="siteguardian-note">{{why}}</p>
+                <p><strong>{{#str}}overview_todo, tool_siteguardian{{/str}}</strong> {{todo}}</p>
+                {{^single}}
+                <details>
+                    <summary>{{#str}}overview_what, tool_siteguardian{{/str}} ({{count}})</summary>
+                    <ul class="siteguardian-wrap">{{#items}}<li>{{.}}</li>{{/items}}{{#more}}<li>{{more}}</li>{{/more}}</ul>
+                </details>
+                {{/single}}
+            </div>
+            <a class="btn btn-secondary" href="{{url}}">{{button}}</a>
+        </li>
+        {{/steps}}
+    </ol>
+    {{/clear}}
+</section>
+{{/hasscan}}

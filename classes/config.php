@@ -27,20 +27,22 @@ namespace tool_siteguardian;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class config {
-    /** @var int[][] Default and lowest value of the numbers */
+    /** @var int[][] Default, lowest and highest value of the numbers. For alerts, -1 means off */
     private const NUMBERS = [
-        'draftdays' => [7, 4],
-        'largefilemb' => [250, 1],
-        'scanlimit' => [50000, 100],
-        'batchsize' => [500, 1],
-        'storagewarning' => [20, 1],
-        'inactivedays' => [548, 30],
-        'recentdays' => [30, 30],
-        'shelldays' => [90, 30],
-        'coursesperrun' => [20, 1],
-        'archivedays' => [0, 0],
-        'dormantdays' => [90, 30],
-        'taskdays' => [7, 1],
+        'draftdays' => [7, 4, 3650],
+        'largefilemb' => [250, 1, 102400],
+        'scanlimit' => [50000, 100, 10000000],
+        'batchsize' => [500, 1, 5000],
+        'storagewarning' => [20, 1, 100],
+        'inactivedays' => [548, 30, 7300],
+        'recentdays' => [30, 30, 3650],
+        'shelldays' => [90, 30, 7300],
+        'coursesperrun' => [20, 1, 1000],
+        'archivedays' => [0, 0, 7300],
+        'dormantdays' => [90, 30, 3650],
+        'taskdays' => [7, 1, 90],
+        'alertqueueage' => [900, -1, 604800],
+        'alertqueuedepth' => [-1, -1, 10000000],
     ];
 
     /**
@@ -53,6 +55,25 @@ class config {
         [$default, $min] = self::NUMBERS[$name];
         $value = get_config('tool_siteguardian', $name);
         return max($min, is_numeric($value) ? (int) $value : $default);
+    }
+
+    /**
+     * Names of all numbers.
+     *
+     * @return string[]
+     */
+    public static function names(): array {
+        return array_keys(self::NUMBERS);
+    }
+
+    /**
+     * Default, lowest and highest value of a number.
+     *
+     * @param string $name
+     * @return int[]
+     */
+    public static function limits(string $name): array {
+        return self::NUMBERS[$name];
     }
 
     /**
@@ -73,8 +94,17 @@ class config {
      */
     public static function shell_names(): array {
         $value = get_config('tool_siteguardian', 'shellnames');
-        $lines = preg_split('/\R/u', $value === false ? "copy\nsandbox\ntest course" : (string) $value);
-        return array_values(array_unique(array_filter(array_map(fn($line) => \core_text::strtolower(trim($line)), $lines))));
+        return self::clean_words(preg_split('/\R/u', $value === false ? "copy\nsandbox\ntest course" : (string) $value));
+    }
+
+    /**
+     * Words in lower case, without empty and repeated ones.
+     *
+     * @param string[] $words
+     * @return string[]
+     */
+    public static function clean_words(array $words): array {
+        return array_values(array_unique(array_filter(array_map(fn($word) => \core_text::strtolower(trim($word)), $words))));
     }
 
     /**

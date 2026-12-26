@@ -26,11 +26,11 @@
 require_once(__DIR__ . '/../../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 
-$tab = optional_param('tab', 'storage', PARAM_ALPHA);
+$tab = optional_param('tab', 'overview', PARAM_ALPHA);
 $page = optional_param('page', 0, PARAM_INT);
 $target = optional_param('target', 0, PARAM_INT);
 if (!isset(\tool_siteguardian\output\dashboard::TABS[$tab])) {
-    $tab = 'storage';
+    $tab = 'overview';
 }
 
 // Checks the login and the capability tool/siteguardian:view.

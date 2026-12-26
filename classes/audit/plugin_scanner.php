@@ -140,6 +140,7 @@ class plugin_scanner {
         $supported = $plugin->pluginsupported ?? null;
         return [
             'component' => $plugin->component,
+            'path' => self::path($plugin),
             'name' => (string) $plugin->displayname,
             'release' => (string) ($plugin->release ?: $plugin->versiondb),
             'usage' => $counter->count($plugin->type, $plugin->name),
@@ -151,6 +152,21 @@ class plugin_scanner {
             'privacy' => self::privacy($plugin->component),
             'drift' => self::drift($plugin),
         ];
+    }
+
+    /**
+     * Folder of a plugin, seen from the folder of the Moodle code.
+     *
+     * @param base $plugin
+     * @return string Empty if the files are missing
+     */
+    private static function path(base $plugin): string {
+        global $CFG;
+        // From Moodle 5.1 on, the web folder is a part of the code.
+        $root = $CFG->root ?? $CFG->dirroot;
+        return $plugin->rootdir && str_starts_with($plugin->rootdir, $root . '/')
+            ? substr($plugin->rootdir, strlen($root) + 1)
+            : '';
     }
 
     /**

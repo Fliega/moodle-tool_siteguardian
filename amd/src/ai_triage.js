@@ -89,10 +89,6 @@ export const init = () => {
             await toast('retried', count);
             reload();
         },
-        'siteguardian-copy': async(button) => {
-            await navigator.clipboard.writeText(button.dataset.text);
-            await toast('copied');
-        },
     });
     const select = document.querySelector('[data-action="siteguardian-level"]');
     if (select) {

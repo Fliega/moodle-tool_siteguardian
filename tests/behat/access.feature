@@ -27,9 +27,11 @@ Feature: See only what the own rights allow
   Scenario: A person who may only look finds the page but no buttons for changes
     Given I am on the "Homepage" page logged in as "viewer"
     When I navigate to "Server > Site Guardian" in site administration
+    Then I should see "Rights were never reviewed"
+    When I click on "Clean up" "link" in the ".siteguardian-tabs" "css_element"
     Then I should see "Old draft files"
     And I should not see "Preview" in the "Old draft files" "list_item"
-    When I click on "Courses" "link" in the ".siteguardian-tabs" "css_element"
+    When I click on "Courses" "link" in the ".siteguardian-subtabs" "css_element"
     Then I should not see "Add policy"
 
   Scenario: Take away a role that nobody uses and accept the rest as reviewed
@@ -42,17 +44,27 @@ Feature: See only what the own rights allow
     When I click on "Run now" "button" in the "Take away roles" "dialogue"
     Then I should not see "Otto Oldboss"
 
+  Scenario: The overview leads to the place where a problem is solved, and back
+    Given I am on the "tool_siteguardian > Overview" page logged in as "admin"
+    When I click on "Open \"Rights\"" "link" in the "Rights that nobody uses" "list_item"
+    Then I should see "Otto Oldboss"
+    And I should see "Open points on this page:"
+    When I click on "Overview (open points" "link"
+    Then I should see "What to do next"
+
   @accessibility
   Scenario: The tabs meet the rules for accessibility
     Given the task "core\task\cache_cron_task" has failed with "Disk is full"
-    And I am on the "tool_siteguardian > Files" page logged in as "admin"
+    And I am on the "tool_siteguardian > Overview" page logged in as "admin"
+    Then the "[data-region='siteguardian']" "css_element" should meet accessibility standards
+    When I am on the "tool_siteguardian > Files" page
     Then the "[data-region='siteguardian']" "css_element" should meet accessibility standards
     When I am on the "tool_siteguardian > Courses" page
     And I press "Add recommended policies"
     Then the "[data-region='siteguardian']" "css_element" should meet accessibility standards
     When I am on the "tool_siteguardian > Upgrade" page
     Then the "[data-region='siteguardian']" "css_element" should meet accessibility standards
-    When I am on the "tool_siteguardian > Failed tasks" page
+    When I am on the "tool_siteguardian > Tasks" page
     Then the "[data-region='siteguardian']" "css_element" should meet accessibility standards
     When I am on the "tool_siteguardian > Rights" page
     Then the "[data-region='siteguardian']" "css_element" should meet accessibility standards

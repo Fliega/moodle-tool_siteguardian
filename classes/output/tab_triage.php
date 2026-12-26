@@ -21,6 +21,7 @@ namespace tool_siteguardian\output;
 use renderer_base;
 use tool_siteguardian\ai\availability;
 use tool_siteguardian\ai\pii_scrubber;
+use tool_siteguardian\audit\queue_monitor;
 use tool_siteguardian\audit\task_scanner;
 use tool_siteguardian\config;
 
@@ -40,11 +41,29 @@ class tab_triage extends tab {
         $rows = self::without_secrets(array_slice($clusters, 0, self::ROWS));
         $canask = availability::is_available();
         return [
+            'queue' => self::queue(),
             'days' => config::number('taskdays'),
             'clusters' => array_map([self::class, 'cluster'], $rows),
             'hasclusters' => (bool) $clusters,
             'useai' => $canask,
             'policyaccepted' => $canask && availability::policy_accepted((int) $USER->id),
+        ];
+    }
+
+    /**
+     * Tasks that wait at this moment.
+     *
+     * @return array
+     */
+    private static function queue(): array {
+        $queue = queue_monitor::read();
+        $canopen = has_capability('moodle/site:config', \core\context\system::instance());
+        return [
+            'depth' => $queue['depth'],
+            'oldest' => $queue['oldest'] ? format_time($queue['oldest']) : '-',
+            'stale' => $queue['stale'],
+            'scheduledurl' => $canopen ? self::link('/admin/tool/task/scheduledtasks.php') : '',
+            'adhocurl' => $canopen ? self::link('/admin/tool/task/adhoctasks.php') : '',
         ];
     }
 
