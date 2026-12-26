@@ -2,6 +2,11 @@
 
 All notable changes to this plugin are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.0.1
+
+- The page about the database and the page about failed tasks open quickly on sites with millions of entries in the standard log or the task log.
+  They read these tables in full before.
+
 ## 1.0.0
 
 First release.
