@@ -137,6 +137,14 @@ From Moodle 5.1, the path starts with `public/admin/tool`.
   addresses, passwords, keys, phone numbers and the names of known users are removed first. **The filter cannot recognise every
   name.** Use a provider that your institution trusts with this data, or switch the function off in the settings.
 
+## Tested with
+
+With 1.5 million entries in the standard log, the size of the log was determined in 6 ms; a full count took 445 ms.
+Above 100,000 entries this number comes from the ids and is approximate. Finding repeated failures among 600,000 task
+log entries took 235 ms.
+
+Moodle 5.3, PostgreSQL 17, generated data on a development machine, one run. Times on other servers will differ.
+
 ## Limitations
 
 - The use of a plugin is only counted for the most common types. For others, *Not known* is shown.
