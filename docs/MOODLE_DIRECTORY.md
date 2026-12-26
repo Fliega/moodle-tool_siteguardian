@@ -10,7 +10,7 @@ Moodle admin tool for site health: free disk space, retire old courses, check pl
 
 ## Description
 
-Site Guardian is an admin tool for Moodle sites that have been running for years. Every night it checks files, courses, plugins, settings, the database, caches, scheduled tasks and roles. The overview shows the state of every area and one list of next steps, the most urgent first. Each entry says why it matters and leads to the page where it is solved. You decide what happens: nothing is deleted without a preview.
+Every night Site Guardian checks files, courses, plugins, settings, the database, caches, scheduled tasks and roles. The overview shows the state of every area and one list of next steps, the most urgent first. Each entry says why it matters and leads to the page where it is solved. You decide what happens: nothing is deleted without a preview.
 
 ### Questions it answers
 
@@ -24,9 +24,7 @@ Site Guardian is an admin tool for Moodle sites that have been running for years
 
 ### Free disk space
 
-The Files page shows space by area and file type. After a preview, you can remove draft files that were left behind, expired items in the recycle bin, and database entries whose file is gone. Very large files in activities are listed too, and one click sends their teachers a message.
-
-Policies for course backups decide how many backups of each course stay and for how long. They cover automated backups and those teachers made themselves.
+The Files page shows space by area and file type. After a preview, you can remove draft files that were left behind, expired items in the recycle bin, and database entries whose file is gone. Policies for course backups decide how many backups of each course stay and for how long.
 
 ### Course retention in steps
 
@@ -38,11 +36,11 @@ A policy looks at the category, end date, last visit, creation date and number o
 
 Suggested policies can be added with one click. They stay off until you have seen the preview and switched them on.
 
-Please note: the backup made before a deletion contains the course content, but no work, grades or other data of learners. Check your institution's rules on keeping records before you switch on a deletion policy.
+The backup made before a deletion contains the course content, but no work, grades or other data of learners. Check your institution's rules on keeping records before you switch on a deletion policy.
 
 ### Upgrade check and configuration
 
-For each additional plugin, you see how often it is used, which Moodle versions its developers declare, whether an update is waiting, and whether its database tables differ from its definition. The page also compares your server with the requirements of the Moodle version you choose. Both reports, one on plugins and one on their privacy declarations, can be downloaded as CSV files.
+For each additional plugin, you see how often it is used, which Moodle versions its developers declare, whether an update is waiting, and whether its database tables differ from its definition. The page also compares your server with the requirements of the Moodle version you choose.
 
 You can approve the present configuration once. After that, the page lists settings, roles, web services and login methods that differ from it. It also shows whether caches and locks are slow or not shared by all servers, and how large the database and its log have become.
 
@@ -80,7 +78,7 @@ Managers can open the dashboard by default, but change nothing. Three more capab
 
 The plugin works on your own server and needs no account or external service. If you switch on metrics or messages, they contain counts, sizes and versions, but no names of people. It stores user ids only: who ran, approved or changed something, and whose role was removed. For the Rights page, it reads names, user names, roles and last visits from Moodle, but keeps no copy; the reviewed list is saved as keyed hashes. It implements the Moodle Privacy API, so stored data can be exported and deleted.
 
-AI is optional, and everything else works without it. If an administrator has set up a provider under Site administration > AI, where its address and key are entered too, a person with the right capability can ask it to explain a failed task. Without a provider, the button does not appear. Only the end of that log is sent, after a click and after accepting the AI policy. Email and IP addresses, passwords, keys and names of known users are removed first, but a filter cannot recognise every name. Suggestions are only displayed, never carried out. The function can be switched off.
+AI is optional, and everything else works without it. If an administrator has set up a provider under Site administration > AI, a person with the right capability can ask it to explain a failed task. Only the end of that log is sent, after a click and after accepting the AI policy. Email and IP addresses, passwords, keys and names of known users are removed first, but a filter cannot recognise every name. Suggestions are only displayed, never carried out.
 
 ### Getting started
 
