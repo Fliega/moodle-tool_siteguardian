@@ -174,7 +174,7 @@ class cleanup_executor {
         foreach ($candidates as $candidate) {
             try {
                 $bytes = $action->execute($candidate, $userid);
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 $result->failed++;
                 debugging("$name of {$candidate->id}: " . $e->getMessage(), DEBUG_DEVELOPER);
                 continue;

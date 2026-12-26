@@ -74,6 +74,7 @@
             }
         ],
         "count": 1,
+        "mark": "a1b2",
         "more": "",
         "hasopen": false,
         "openroles": [],
@@ -97,7 +98,7 @@
 <section class="siteguardian-panel" aria-labelledby="siteguardian-drift">
     <div class="siteguardian-panel-head">
         <h3 id="siteguardian-drift">{{#str}}security_drift, tool_siteguardian{{/str}}</h3>
-        {{#canmanage}}<button type="button" class="btn btn-secondary" data-action="siteguardian-accept">{{#str}}accept, tool_siteguardian{{/str}}</button>{{/canmanage}}
+        {{#canmanage}}<button type="button" class="btn btn-secondary" data-action="siteguardian-accept" data-hash="{{mark}}">{{#str}}accept, tool_siteguardian{{/str}}</button>{{/canmanage}}
     </div>
     <p class="siteguardian-note">
         {{#reviewed}}{{#str}}reviewed, tool_siteguardian, {{reviewed}}{{/str}}{{/reviewed}}

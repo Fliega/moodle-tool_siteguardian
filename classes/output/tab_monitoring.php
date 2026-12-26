@@ -38,6 +38,7 @@ class tab_monitoring extends tab {
         'audit' => 'audit.php --strict --format=sarif',
         'policies' => 'policies.php --import=policies.json --dry-run --fail-on-warn',
         'config' => 'config_snapshot.php --diff=config-baseline.json --strict --format=github',
+        'staging' => 'sanitize_for_staging.php --target-wwwroot=https://staging.example.edu --dry-run',
         'exams' => 'concurrency_forecast.php --hours=48 --format=json',
     ];
 

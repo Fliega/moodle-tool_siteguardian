@@ -30,6 +30,9 @@ class deletion {
     /** @var int Days between notice and deletion when a person chose the course */
     public const GRACE = 14;
 
+    /** @var int Days after which a notice whose time is over no longer counts */
+    public const NOTICEAGE = 30;
+
     /**
      * Starts with the backup. The notice follows when the backup is there.
      *
@@ -109,9 +112,19 @@ class deletion {
             course_state::cancel($courseid);
             return;
         }
-        if (!$state->timenotified) {
-            // Empty courses are deleted without a notice, so there is no backup yet. A failure stops the deletion.
+        // Empty courses are deleted without a notice, so there is no backup yet. Others may have changed since their notice.
+        if ((int) $DB->get_field('course', 'cacherev', ['id' => $courseid]) >= $state->timenotified) {
+            // A failure stops the deletion.
             mtrace("Course $courseid: backup " . archive_exporter::export($courseid));
+            // The backup can take long, and somebody may have objected meanwhile.
+            $state = course_state::get($courseid);
+            $reason = $state->stage !== course_state::QUEUED ? 'it was cancelled'
+                : self::objection($courseid, $state) ?? self::missing_notice($courseid, $state);
+            if ($reason !== null) {
+                mtrace("Course $courseid is not deleted: $reason");
+                course_state::cancel($courseid);
+                return;
+            }
         }
         // The last argument is for Moodle 5.3 and later: this already runs in the background.
         if (!delete_course($courseid, false, false)) {
@@ -120,6 +133,22 @@ class deletion {
         fix_course_sortorder();
         audit_log::add('course_deleted', 'Course ' . $courseid, 1, 0, false, $state->actionuserid, $courseid);
         mtrace("Course $courseid deleted.");
+    }
+
+    /**
+     * Takes back the notices of courses that are used again or that no policy covers any more. If such a course becomes old again,
+     * everything starts from the beginning: backup, message and waiting time.
+     */
+    public static function withdraw(): void {
+        global $DB;
+        foreach ($DB->get_records(course_state::TABLE, ['stage' => course_state::NOTIFIED], 'id', 'id, courseid') as $record) {
+            $courseid = (int) $record->courseid;
+            $reason = self::objection($courseid, course_state::get($courseid));
+            if ($reason !== null) {
+                mtrace("Course $courseid: the notice is taken back: $reason");
+                course_state::cancel($courseid);
+            }
+        }
     }
 
     /**
@@ -138,6 +167,12 @@ class deletion {
         $reason = $finder->protection($course);
         if ($reason !== null) {
             return $reason;
+        }
+        if ($state->timenotified && $course->lastaccess >= $state->timenotified) {
+            return 'somebody has opened it since the notice';
+        }
+        if ($state->timedue && $state->timedue < time() - self::NOTICEAGE * DAYSECS) {
+            return 'the notice is too old';
         }
         if (!$state->policyid) {
             return match (true) {

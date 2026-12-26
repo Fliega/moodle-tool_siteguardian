@@ -136,6 +136,11 @@ class log_archiver {
     private function finish_earlier(?callable $progress): void {
         $folder = self::folder();
         foreach (glob("$folder/{$this->table}-*.part") ?: [] as $file) {
+            // The rows of a file that never got its final name are all still in the database.
+            $path = preg_replace('/(\.json)?\.part$/', '', $file);
+            if (!file_exists("$path.jsonl.gz") && file_exists("$path.json")) {
+                unlink("$path.json");
+            }
             unlink($file);
         }
         foreach (glob("$folder/{$this->table}-*.json") ?: [] as $file) {
@@ -181,11 +186,14 @@ class log_archiver {
         if (!$written || !gzclose($handle)) {
             throw new \moodle_exception('error_archivewrite', 'tool_siteguardian', '', $name);
         }
+        self::sync("$path.part", $name);
         $this->save_manifest($name, [
             'table' => $this->table, 'cutoff' => $this->cutoff, 'rows' => $rows, 'bytes' => (int) filesize("$path.part"),
             'sha256' => hash_file('sha256', "$path.part"), 'created' => time(), 'deleted' => 0,
         ]);
-        rename("$path.part", "$path.jsonl.gz");
+        if (!rename("$path.part", "$path.jsonl.gz")) {
+            throw new \moodle_exception('error_archivewrite', 'tool_siteguardian', '', $name);
+        }
         return $name;
     }
 
@@ -281,7 +289,27 @@ class log_archiver {
         $mask = umask(0077);
         $written = file_put_contents("$path.part", json_encode($manifest, JSON_PRETTY_PRINT));
         umask($mask);
+        if ($written) {
+            self::sync("$path.part", $name);
+        }
         if (!$written || !rename("$path.part", $path)) {
+            throw new \moodle_exception('error_archivewrite', 'tool_siteguardian', '', $name);
+        }
+    }
+
+    /**
+     * Waits until a file is on the disk and not only in the memory of the server, where a power failure would destroy it.
+     *
+     * @param string $path
+     * @param string $name Name for the message
+     */
+    private static function sync(string $path, string $name): void {
+        $handle = fopen($path, 'r+b');
+        $isfine = $handle && fsync($handle);
+        if ($handle) {
+            fclose($handle);
+        }
+        if (!$isfine) {
             throw new \moodle_exception('error_archivewrite', 'tool_siteguardian', '', $name);
         }
     }

@@ -59,6 +59,26 @@ class sanitizer {
         'config', 'config_plugins', 'repository_instance_config', 'portfolio_instance_config', 'lti_types_config',
     ];
 
+    /** @var string[][] Columns with keys and passwords, by table. An empty address stops grades from being sent to another system */
+    private const KEYS = [
+        'bigbluebuttonbn' => ['moderatorpass', 'viewerpass', 'guestpassword'],
+        'course_request' => ['password'],
+        'enrol' => ['password'],
+        'enrol_lti_lti2_consumer' => ['secret'],
+        'enrol_lti_tools' => ['secret'],
+        'enrol_lti_users' => ['serviceurl', 'consumerkey', 'consumersecret'],
+        'groups' => ['enrolmentkey'],
+        'lesson' => ['password'],
+        'lesson_overrides' => ['password'],
+        'lti' => ['password', 'resourcekey'],
+        'lti_tool_proxies' => ['secret'],
+        'oauth2_issuer' => ['clientsecret'],
+        'quiz' => ['password'],
+        'quiz_overrides' => ['password'],
+        'quizaccess_seb_quizsettings' => ['quitpassword'],
+        'repository_instances' => ['username', 'password'],
+    ];
+
     /** @var string[] Tables with a switch and an own field for keys */
     private const SERVICES = ['ai_providers', 'payment_gateways', 'sms_gateways'];
 
@@ -111,9 +131,13 @@ class sanitizer {
      * @return \Generator|int[] Number of rows by step
      */
     public function run(bool $dryrun, array $sources): \Generator {
+        global $CFG;
         $this->dryrun = $dryrun;
         yield 'settings: ways out closed' => $this->switches();
         yield 'settings: secrets emptied' => $this->secrets();
+        foreach (self::KEYS as $table => $columns) {
+            yield "$table: keys and passwords" => $this->update($table, array_fill_keys($columns, ''), '1 = 1', []);
+        }
         foreach (self::SERVICES as $table) {
             yield "$table: switched off" => $this->update($table, ['enabled' => 0, 'config' => '{}'], '1 = 1', []);
         }
@@ -132,7 +156,11 @@ class sanitizer {
             yield "$table: IP addresses" => $this->update($table, [$column => '0.0.0.0'], "$column IS NOT NULL", []);
         }
         foreach ($sources as $source) {
-            yield "texts: $source" => $dryrun ? 0 : $this->replace_address($source);
+            if (str_contains($CFG->wwwroot, $source)) {
+                // Each run would add the rest of the new address once more.
+                continue;
+            }
+            yield "columns searched for $source" => $this->replace_address($source);
         }
         if (!$dryrun) {
             set_config('sanitizedtime', time(), 'tool_siteguardian');
@@ -187,9 +215,7 @@ class sanitizer {
             }
             $recordset->close();
         }
-        $count += $this->update('oauth2_issuer', ['clientsecret' => ''], '1 = 1', []);
-        return $count + $this->update('lti', ['password' => '', 'resourcekey' => ''], '1 = 1', [])
-            + $this->update('enrol_lti_tools', ['secret' => ''], '1 = 1', []);
+        return $count;
     }
 
     /**
@@ -295,7 +321,8 @@ class sanitizer {
         $found = [];
         foreach ($manager->get_plugins() as $plugins) {
             foreach ($plugins as $plugin) {
-                $path = $plugin->is_standard() || !$plugin->rootdir ? '' : $plugin->rootdir . '/db/install.xml';
+                $isknown = $plugin->is_standard() || $plugin->component === 'tool_siteguardian';
+                $path = $isknown || !$plugin->rootdir ? '' : $plugin->rootdir . '/db/install.xml';
                 $file = $path && is_readable($path) ? new \xmldb_file($path) : null;
                 if ($file && $file->loadXMLStructure()) {
                     foreach ($file->getStructure()->getTables() as $table) {
@@ -411,12 +438,14 @@ class sanitizer {
             }
             foreach ($DB->get_columns($table) as $column) {
                 if (db_should_replace($table, $column->name)) {
-                    $DB->replace_all_text($table, $column, $source, $CFG->wwwroot);
                     $count++;
+                    if (!$this->dryrun) {
+                        $DB->replace_all_text($table, $column, $source, $CFG->wwwroot);
+                    }
                 }
             }
         }
-        foreach (get_plugin_list_with_function('block', 'global_db_replace') as $function) {
+        foreach ($this->dryrun ? [] : get_plugin_list_with_function('block', 'global_db_replace') as $function) {
             ob_start();
             $function($source, $CFG->wwwroot);
             ob_end_clean();

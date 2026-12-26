@@ -2,6 +2,14 @@
 
 Notes for developers and site administrators moving between versions of Site Guardian.
 
+## 1.1.0
+
+- The upgrade runs by itself. Everything new that sends or publishes something is off until you switch it on.
+- Set *Address of the real site* in the settings now, so that the script for test copies recognises the real site.
+- `audit.php` and `upgrade_check.php` keep their exit codes without `--strict`. In pipelines, use `--strict` and treat every code above 0 as
+  a failure.
+- After the first scan, approve the configuration on the page *Upgrade*, else changes cannot be noticed.
+
 ## 1.0.0
 
 First release. No upgrade steps.

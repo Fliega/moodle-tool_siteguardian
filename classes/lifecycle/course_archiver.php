@@ -66,6 +66,10 @@ class course_archiver {
     public static function restore(int $courseid): void {
         global $CFG;
         require_once($CFG->dirroot . '/course/lib.php');
+        // Other hidden courses, such as an exam that is not published yet, are none of the business of this plugin.
+        if (!course_state::get($courseid)->timearchived || get_course($courseid)->visible) {
+            throw new \invalid_parameter_exception('This course was not archived here');
+        }
         course_change_visibility($courseid, true);
         if (\core_tag_tag::is_enabled('core', 'course')) {
             \core_tag_tag::remove_item_tag('core', 'course', $courseid, self::tag());

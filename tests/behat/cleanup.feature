@@ -8,8 +8,9 @@ Feature: Look at a site and clean it up
     Given 2 old draft files exist
     When I log in as "admin"
     And I navigate to "Server > Site Guardian" in site administration
-    Then I should see "There was no scan yet."
+    Then I should see "No scan yet."
     When I press "Scan now"
+    And I am on the "tool_siteguardian > Files" page
     Then I should see "Old draft files"
     When I click on "Preview" "button" in the "Old draft files" "list_item"
     Then I should see "Items: 2" in the "Old draft files" "dialogue"
@@ -31,7 +32,8 @@ Feature: Look at a site and clean it up
     And I follow "Tasks"
     And I follow "Rights"
     Then I should see "All far-reaching rights"
-    When I click on "Log" "link" in the ".siteguardian-tabs" "css_element"
+    When I click on "Monitoring and log" "link" in the ".siteguardian-tabs" "css_element"
+    And I click on "Log" "link" in the ".siteguardian-subtabs" "css_element"
     Then I should see "Nothing was done yet."
 
   Scenario: Find a failed task and start it again

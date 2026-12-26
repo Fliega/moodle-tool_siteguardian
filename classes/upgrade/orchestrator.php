@@ -42,7 +42,7 @@ class orchestrator {
     public const STOPPED = 1;
 
     /** @var int Failed after the upgrade had started. The site stays closed */
-    public const CLOSED = 2;
+    public const CLOSED = 4;
 
     /** @var array What happened so far, for the report and for the next run */
     private array $state;
@@ -77,7 +77,8 @@ class orchestrator {
         $closedbyus = ($before['closedbyus'] ?? false) && self::is_closed();
         $this->state = [
             'target' => $target, 'started' => time(), 'step' => '', 'result' => null, 'steps' => [],
-            'closedbyus' => $closedbyus, 'touched' => $closedbyus && ($before['touched'] ?? false),
+            'closedbyus' => $closedbyus, 'upgrading' => $closedbyus || moodle_needs_upgrading(false),
+            'touched' => self::is_closed() && ($before['touched'] ?? false),
         ];
     }
 
@@ -389,6 +390,10 @@ class orchestrator {
      * Writes the state to the disk. The database may be the thing that is broken.
      */
     private function save(): void {
+        if (!$this->state['upgrading']) {
+            // A run that only checks must not replace the record of the last upgrade.
+            return;
+        }
         $file = self::folder() . '/state.json';
         if (file_put_contents("$file.part", json_encode($this->state)) === false || !rename("$file.part", $file)) {
             throw new \moodle_exception('cannotcreatetempdir');

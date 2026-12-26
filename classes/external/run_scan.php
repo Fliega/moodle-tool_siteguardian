@@ -32,6 +32,9 @@ use tool_siteguardian\audit\scan_runner;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class run_scan extends helper {
+    /** @var int Seconds between two scans of the same kind for people who may only look */
+    private const PAUSE = 900;
+
     /**
      * Parameters.
      *
@@ -55,10 +58,12 @@ class run_scan extends helper {
         ['section' => $section, 'force' => $force] =
             self::validate_parameters(self::execute_parameters(), ['section' => $section, 'force' => $force]);
         self::check();
-        $force = $force && has_capability('tool/siteguardian:executecleanup', \core\context\system::instance());
+        // Scans are work for the server, so people who may only look cannot start them again and again.
+        $maywork = has_capability('tool/siteguardian:executecleanup', \core\context\system::instance());
+        $pause = $maywork ? scan_runner::PAUSE : self::PAUSE;
         $times = [];
         foreach ($section === 'all' ? scan_runner::names() : [$section] as $name) {
-            $times[] = scan_runner::run($name, $force)['timecreated'];
+            $times[] = scan_runner::run($name, $force && $maywork, $pause)['timecreated'];
         }
         return ['timecreated' => min($times)];
     }

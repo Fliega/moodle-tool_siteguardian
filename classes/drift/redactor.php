@@ -31,8 +31,8 @@ namespace tool_siteguardian\drift;
  */
 class redactor {
     /** @var string Names of settings that contain a secret */
-    private const SECRET = '/pass|pwd|_pw$|bindpw|secret|token|key|salt|credential|private|signature|cert|siteidentifier|hash'
-        . '|oauth|bearer|auth_?code|license|webhook|dsn|siteadmins/i';
+    private const SECRET = '/pass|pwd|pw$|secret|token|key|salt|credential|private|signature|cert|siteidentifier|hash'
+        . '|oauth|bearer|(auth|access)_?code|license|webhook|dsn|siteadmins/i';
 
     /** @var string Names that sound like a secret but are only limits and switches */
     private const HARMLESS = '/^(password(policy\w*|reuselimit|change\w*)|minpassword\w+|maxconsecutiveidentchars|tokenduration'
@@ -94,8 +94,41 @@ class redactor {
      */
     public static function is_secret(string $name, string $value): bool {
         // A switch is no secret, even if its name sounds like one.
-        return preg_match(self::SECRETVALUE, $value) || !in_array($value, ['0', '1'], true) && preg_match(self::SECRET, $name)
-            && !preg_match(self::HARMLESS, $name);
+        return preg_match(self::SECRETVALUE, $value) || !in_array($value, ['0', '1'], true) && (
+            preg_match(self::SECRET, $name) && !preg_match(self::HARMLESS, $name) || in_array($name, self::declared(), true)
+        );
+    }
+
+    /**
+     * Names of settings for which additional plugins show a password field.
+     *
+     * @return string[]
+     */
+    private static function declared(): array {
+        static $names = null;
+        if ($names === null) {
+            $names = [];
+            foreach (\core_plugin_manager::instance()->get_plugins() as $plugins) {
+                foreach ($plugins as $plugin) {
+                    $file = $plugin->rootdir . '/settings.php';
+                    if ($plugin->rootdir && !$plugin->is_standard() && is_readable($file)) {
+                        array_push($names, ...self::password_fields((string) file_get_contents($file)));
+                    }
+                }
+            }
+        }
+        return $names;
+    }
+
+    /**
+     * Names of the password fields in a file with settings.
+     *
+     * @param string $code
+     * @return string[]
+     */
+    public static function password_fields(string $code): array {
+        $pattern = '~admin_setting_(?:configpasswordunmask|encryptedpassword)\w*\s*\(\s*[\'"](?:\w+/)?(\w+)[\'"]~';
+        return preg_match_all($pattern, $code, $found) ? array_values(array_unique($found[1])) : [];
     }
 
     /**

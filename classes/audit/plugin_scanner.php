@@ -106,7 +106,9 @@ class plugin_scanner {
         $rows = [];
         foreach ($manager->get_plugins() as $plugins) {
             foreach ($plugins as $plugin) {
-                if (!$plugin->is_standard()) {
+                // Moodle itself removes its own old plugins in the next upgrade.
+                $isgone = $plugin->get_status() === core_plugin_manager::PLUGIN_STATUS_DELETE;
+                if (!$plugin->is_standard() && !$isgone) {
                     $rows[] = self::row($plugin, $counter, $target);
                 }
             }

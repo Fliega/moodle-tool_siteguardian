@@ -23,7 +23,9 @@ use core_external\external_single_structure;
 use core_external\external_value;
 use tool_siteguardian\audit\scan_runner;
 use tool_siteguardian\audit\security_scanner;
+use tool_siteguardian\config;
 use tool_siteguardian\lifecycle\audit_log;
+use tool_siteguardian\lifecycle\notifier;
 
 /**
  * Marks the present assignments of far-reaching rights as expected.
@@ -40,20 +42,35 @@ class accept_baseline extends helper {
      * @return external_function_parameters
      */
     public static function execute_parameters(): external_function_parameters {
-        return new external_function_parameters([]);
+        return new external_function_parameters([
+            'hash' => new external_value(PARAM_ALPHANUM, 'Hash of the assignments that the person has seen'),
+        ]);
     }
 
     /**
-     * Marks the present assignments of far-reaching rights as expected.
+     * Marks the present assignments of far-reaching rights as expected, if they are still the ones that the person has seen.
      *
+     * @param string $hash
      * @return array
      */
-    public static function execute(): array {
+    public static function execute(string $hash): array {
         global $USER;
+        ['hash' => $hash] = self::validate_parameters(self::execute_parameters(), ['hash' => $hash]);
         self::check('managepolicies');
-        security_scanner::accept();
+        $assignments = security_scanner::assignments();
+        if (!hash_equals(security_scanner::mark($assignments), $hash)) {
+            throw new \moodle_exception('error_token', 'tool_siteguardian');
+        }
+        // Nobody can give somebody rights and accept them before the administrators have heard of it.
+        $new = config::switched_on('rolealerts') ? count(security_scanner::unreported()) : 0;
+        if ($new) {
+            notifier::role_alert($new);
+        }
+        $accepted = array_keys(security_scanner::drift($assignments));
+        security_scanner::accept($assignments);
         scan_runner::run('security');
-        audit_log::add('accept_baseline', 'Role assignments reviewed', 0, 0, false, (int) $USER->id);
+        $summary = 'Role assignments reviewed. New: ' . (implode(', ', array_slice($accepted, 0, 100)) ?: '-');
+        audit_log::add('accept_baseline', $summary, count($accepted), 0, false, (int) $USER->id);
         return ['timecreated' => security_scanner::reviewed()];
     }
 

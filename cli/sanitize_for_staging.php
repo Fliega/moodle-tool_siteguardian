@@ -34,6 +34,7 @@ require(__DIR__ . '/../../../../config.php');
 require_once($CFG->libdir . '/clilib.php');
 
 use tool_siteguardian\cli\early_exit;
+use tool_siteguardian\cli\gate;
 use tool_siteguardian\lifecycle\audit_log;
 use tool_siteguardian\staging\guard;
 use tool_siteguardian\staging\sanitizer;
@@ -90,23 +91,32 @@ $sources = $source !== '' ? [$source] : preg_grep('~^https?://[^\s*]{4,}$~', gua
 try {
     $names = array_filter(array_map('trim', explode(',', (string) $options['allowlist-users'])), 'strlen');
     $sanitizer = new sanitizer($names);
-    $total = 0;
+    $total = $idle = 0;
     foreach ($sanitizer->run($dryrun, $sources) as $step => $count) {
+        if (!$count) {
+            $idle++;
+            continue;
+        }
         cli_writeln(str_pad(number_format($count, 0, '.', ' '), 14, ' ', STR_PAD_LEFT) . "  $step");
         $total += $count;
     }
-} catch (\Exception $e) {
+} catch (\Throwable $e) {
     cli_error($e->getMessage() . "\nNot finished. Repair the cause and run the script again.", early_exit::BROKEN);
 }
-cli_writeln('');
+cli_writeln("$idle more steps had nothing to do.\n");
 if (!$names) {
     cli_writeln('No tester was named, so nobody can log in. Use: php admin/cli/reset_password.php');
 }
 foreach (sanitizer::forced_secrets() as $name) {
-    cli_writeln("config.php still holds a secret, change it there: $name");
+    cli_writeln('config.php still holds a secret, change it there: ' . gate::line($name));
 }
 foreach (sanitizer::unknown_columns() as $name) {
     cli_writeln("Column of an additional plugin, look at it yourself: $name");
+}
+foreach ($sources as $address) {
+    if (str_contains($CFG->wwwroot, $address)) {
+        cli_writeln("Texts still hold this address, because the new address contains it: $address");
+    }
 }
 cli_writeln('Files, posts, submissions and other texts of people were not changed. Protect this copy.');
 if ($dryrun) {

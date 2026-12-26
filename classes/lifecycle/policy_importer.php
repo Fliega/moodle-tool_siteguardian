@@ -32,6 +32,12 @@ use tool_siteguardian\config;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class policy_importer {
+    /** @var string[] Settings that decide how much is deleted: a higher number, a lower number, or a shorter time than before */
+    private const DELETING = [
+        'archivedays' => 'time', 'logarchivemonths' => 'time', 'logkeepmonths' => 'time', 'recentdays' => 'less',
+        'coursesperrun' => 'more',
+    ];
+
     /** @var string Kind of preview that belongs to an import */
     private const APPROVAL = 'policy_import';
 
@@ -48,6 +54,29 @@ class policy_importer {
         private readonly \stdClass $file
     ) {
         $this->present = policy_file::by_key(policy::all());
+    }
+
+    /**
+     * Settings of the file with which more would be deleted. Like policies, they need an approval.
+     *
+     * @return int[][] Old and new value by name
+     */
+    public function held(): array {
+        $held = [];
+        foreach (self::DELETING as $name => $direction) {
+            $old = config::number($name);
+            $new = $this->file->settings[$name] ?? $old;
+            $ismore = match ($direction) {
+                'more' => $new > $old,
+                'less' => $new < $old,
+                // 0 means never.
+                default => $new && (!$old || $new < $old),
+            };
+            if ($ismore) {
+                $held[$name] = [$old, $new];
+            }
+        }
+        return $held;
     }
 
     /**
@@ -109,14 +138,19 @@ class policy_importer {
     }
 
     /**
-     * Carries out the changes, all of them or none. Policies that the file does not contain stay.
+     * Carries out the changes, all of them or none. Policies that the file does not contain stay, and settings with which more
+     * would be deleted wait for the approval.
      *
      * @param int $userid 0 for the command line
      * @return int Number of changes
      */
     public function apply(int $userid): int {
         global $DB;
-        $changes = array_filter($this->changes(), fn($change) => $change->action !== 'extra');
+        $held = $this->held();
+        $changes = array_filter(
+            $this->changes(),
+            fn($change) => $change->action !== 'extra' && ($change->kind !== 'setting' || !isset($held[$change->name]))
+        );
         if (!$changes) {
             return 0;
         }
@@ -185,6 +219,7 @@ class policy_importer {
             $previews[$policy->record->name] = cleanup_executor::preview($policy->action(), $policy, $userid);
             $ids[] = self::fingerprint($policy);
         }
+        $ids[] = $this->held_fingerprint();
         return (object) ['code' => preview_store::add(self::APPROVAL, 0, $ids, $userid), 'previews' => $previews];
     }
 
@@ -193,25 +228,44 @@ class policy_importer {
      *
      * @param string $code Works once and for 30 minutes
      * @param int $userid
-     * @return string[] Names of the policies
+     * @return string[] Names of the policies and settings
      */
     public function approve(string $code, int $userid): array {
         global $DB;
         self::check_person($userid);
         $seen = preview_store::take($code, self::APPROVAL, 0, $userid);
         $waiting = $this->waiting();
+        $held = $this->held();
+        if (!in_array($this->held_fingerprint(), $seen, true)) {
+            throw new \moodle_exception('error_token', 'tool_siteguardian');
+        }
         foreach ($waiting as $policy) {
             if (!in_array(self::fingerprint($policy), $seen, true)) {
                 throw new \moodle_exception('error_token', 'tool_siteguardian');
             }
         }
         $transaction = $DB->start_delegated_transaction();
+        foreach ($held as $name => [, $value]) {
+            self::set($name, (string) $value);
+        }
+        if ($held) {
+            audit_log::add('policy_import', 'change setting ' . implode(', ', array_keys($held)), count($held), 0, false, $userid);
+        }
         foreach ($waiting as $policy) {
             $policy->enable($userid);
         }
         $transaction->allow_commit();
         $this->present = policy_file::by_key(policy::all());
-        return array_map(fn($policy) => $policy->record->name, $waiting);
+        return [...array_map(fn($policy) => $policy->record->name, $waiting), ...array_keys($held)];
+    }
+
+    /**
+     * Changes as soon as one of the held settings changes, on the site or in the file.
+     *
+     * @return string
+     */
+    private function held_fingerprint(): string {
+        return hash('sha256', 'settings' . json_encode($this->held(), JSON_THROW_ON_ERROR));
     }
 
     /**

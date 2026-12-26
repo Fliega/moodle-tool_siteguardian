@@ -172,4 +172,35 @@ final class policy_import_test extends \tool_siteguardian\siteguardian_testcase 
             ]));
         }
     }
+
+    /**
+     * Settings with which more would be deleted wait for the same approval as policies.
+     */
+    public function test_settings_that_delete_more_wait(): void {
+        global $USER;
+        $this->setAdminUser();
+        set_config('recentdays', 60, 'tool_siteguardian');
+        $settings = ['archivedays' => 30, 'coursesperrun' => 1000, 'recentdays' => 30, 'logarchivemonths' => 6, 'draftdays' => 9];
+        $file = json_encode(['format' => 'siteguardian-policies', 'version' => 1, 'settings' => $settings, 'policies' => []]);
+        $importer = new policy_importer(policy_file::read($file));
+        $this->assertSame(1, $importer->apply(0));
+        $number = fn($name) => \tool_siteguardian\config::number($name);
+        $this->assertSame([0, 20, 60, 0, 9], array_map($number, array_keys($settings)));
+        $code = $importer->preview((int) $USER->id)->code;
+        // A setting that has changed since the preview needs a new one.
+        set_config('archivedays', 400, 'tool_siteguardian');
+        try {
+            $importer->approve($code, (int) $USER->id);
+            $this->fail('The old code was accepted.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error_token', $e->errorcode);
+        }
+        $importer->approve($importer->preview((int) $USER->id)->code, (int) $USER->id);
+        $this->assertSame(array_values($settings), array_map($number, array_keys($settings)));
+        // The other direction deletes less and works at once.
+        $settings = ['archivedays' => 0];
+        $file = json_encode(['format' => 'siteguardian-policies', 'version' => 1, 'settings' => $settings, 'policies' => []]);
+        (new policy_importer(policy_file::read($file)))->apply(0);
+        $this->assertSame(0, $number('archivedays'));
+    }
 }

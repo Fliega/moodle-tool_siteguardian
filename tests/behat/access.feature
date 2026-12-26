@@ -70,3 +70,7 @@ Feature: See only what the own rights allow
     Then the "[data-region='siteguardian']" "css_element" should meet accessibility standards
     When I am on the "tool_siteguardian > Log" page
     Then the "[data-region='siteguardian']" "css_element" should meet accessibility standards
+    When I am on the "tool_siteguardian > Exams" page
+    Then the "[data-region='siteguardian']" "css_element" should meet accessibility standards
+    When I am on the "tool_siteguardian > Monitoring" page
+    Then the "[data-region='siteguardian']" "css_element" should meet accessibility standards

@@ -178,7 +178,7 @@ class gate {
      * @param string $text
      * @return string
      */
-    private static function line(string $text): string {
+    public static function line(string $text): string {
         return trim(preg_replace('/[\x00-\x1F\x7F]+/', ' ', $text));
     }
 

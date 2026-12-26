@@ -86,7 +86,7 @@ class snapshot_store {
     }
 
     /**
-     * Removes old results, but never the latest of a kind.
+     * Removes old results, but never the latest of a kind. Of each past day, only the last result of a kind stays.
      */
     public static function prune(): void {
         global $DB;
@@ -97,6 +97,20 @@ class snapshot_store {
         [$notin, $params] = $DB->get_in_or_equal($latest, SQL_PARAMS_NAMED, 'id', false);
         $params['cutoff'] = time() - self::LIFETIME;
         $DB->delete_records_select(self::TABLE, "id $notin AND timecreated < :cutoff", $params);
+        $seen = [];
+        $extra = [];
+        $recordset = $DB->get_recordset(self::TABLE, null, 'timecreated DESC, id DESC', 'id, scantype, timecreated');
+        foreach ($recordset as $record) {
+            $key = $record->scantype . ' ' . intdiv((int) $record->timecreated, DAYSECS);
+            if (isset($seen[$key])) {
+                $extra[] = (int) $record->id;
+            }
+            $seen[$key] = true;
+        }
+        $recordset->close();
+        foreach (array_chunk(array_diff($extra, $latest), 1000) as $ids) {
+            $DB->delete_records_list(self::TABLE, 'id', $ids);
+        }
     }
 
     /**

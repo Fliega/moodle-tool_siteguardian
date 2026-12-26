@@ -56,6 +56,7 @@ class tab_security extends tab {
             'dormantdays' => config::number('dormantdays'),
             'all' => $this->rows($assignments),
             'count' => count($assignments),
+            'mark' => security_scanner::mark($assignments),
             'more' => max(count($assignments), count($drift), count($dormant)) > self::ROWS
                 ? get_string('morerows', 'tool_siteguardian', self::ROWS) : '',
             'openroles' => $open,

@@ -110,7 +110,8 @@ class board {
      */
     private static function caches(): array {
         $data = snapshot_store::metrics('cache');
-        return $data ? [$data['application'], $data['locks']] : [null, null];
+        $kind = array_column($data['stores'] ?? [], 'kind', 'name')[$data['application'] ?? ''] ?? 'other';
+        return $data ? [get_string('cachekind_' . $kind, 'tool_siteguardian'), $data['locks']] : [null, null];
     }
 
     /**

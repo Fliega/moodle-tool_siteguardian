@@ -128,6 +128,27 @@ final class log_archive_test extends \tool_siteguardian\siteguardian_testcase {
     }
 
     /**
+     * A run that ended before the file got its final name does not block later runs.
+     */
+    public function test_ended_before_the_last_step(): void {
+        global $DB;
+        $this->rows(3, 200);
+        $write = new \ReflectionMethod(log_archiver::class, 'write');
+        $write->setAccessible(true);
+        $path = log_archiver::folder() . '/' . $write->invoke($this->archiver());
+        rename("$path.jsonl.gz", "$path.part");
+        $this->assertSame(3, $this->archiver()->run()['rows']);
+        $this->assertSame(0, $DB->count_records(self::TABLE));
+        $this->assertFileDoesNotExist("$path.json");
+        // Without its file, a list is not thrown away in silence.
+        $this->rows(3, 200);
+        $path = log_archiver::folder() . '/' . $write->invoke($this->archiver());
+        unlink("$path.jsonl.gz");
+        $this->expectException(\moodle_exception::class);
+        $this->archiver()->run();
+    }
+
+    /**
      * Somebody who can write to the folder cannot use a forged file with a right checksum to delete young rows.
      */
     public function test_forged_file_cannot_delete_young_rows(): void {

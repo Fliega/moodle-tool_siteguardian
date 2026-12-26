@@ -203,8 +203,18 @@ final class staging_copy_test extends \tool_siteguardian\siteguardian_testcase {
             'accountid' => 1, 'gateway' => 'paypal', 'enabled' => 1, 'config' => '{"secret":"zebraqsecret"}', 'timecreated' => 1,
             'timemodified' => 1,
         ]);
+        // Grades would go to another system with these.
+        $DB->insert_record('enrol_lti_users', (object) [
+            'userid' => 2, 'toolid' => 1, 'serviceurl' => 'https://zebraqsecret.example.com', 'sourceid' => 'x',
+            'consumerkey' => 'zebraqsecret', 'consumersecret' => 'zebraqsecret', 'timecreated' => 1,
+        ]);
+        $DB->set_field('enrol', 'password', 'zebraqsecret');
+        $this->getDataGenerator()->create_group([
+            'courseid' => $this->getDataGenerator()->create_course()->id, 'enrolmentkey' => 'zebraqsecret',
+        ]);
         iterator_to_array((new sanitizer([]))->run(false, []));
-        foreach (['config', 'config_plugins', 'config_log', 'payment_gateways'] as $table) {
+        $tables = ['config', 'config_plugins', 'config_log', 'payment_gateways', 'enrol_lti_users', 'enrol', 'groups'];
+        foreach ($tables as $table) {
             $this->assertStringNotContainsString('zebraqsecret', json_encode($DB->get_records($table)), $table);
         }
         $this->assertSame('1', $DB->get_field('config', 'value', ['name' => 'noemailever']));

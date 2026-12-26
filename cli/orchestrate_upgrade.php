@@ -24,8 +24,8 @@
  */
 
 define('CLI_SCRIPT', true);
-// The code is newer than the database here, so nothing may get into the caches.
-define('CACHE_DISABLE_ALL', true);
+// Before the upgrade the code is newer than the database, so nothing may get into the caches. The checks at the end need them.
+define('CACHE_DISABLE_ALL', !in_array('--verify-only', $_SERVER['argv'] ?? [], true));
 
 // The watch has to come before config.php, which ends with code 1 when the database is not there.
 // phpcs:ignore moodle.Files.MoodleInternal.MoodleInternalGlobalState
@@ -73,7 +73,8 @@ Options:
 Instead of --backup-verified, config.php can name a script that checks the backup and ends with code 0:
   $CFG->tool_siteguardian_backupcheck = \'/usr/local/bin/check-backup\';
 
-Exit codes: 0 done or nothing to do, 1 stopped before any change, 2 failed and the site stays closed, 3 wrong options or broken
+Exit codes: 0 done or nothing to do, 1 stopped before any change, 3 wrong options or broken,
+4 failed and the site stays closed
 
 Example:
   sudo -u www-data php admin/tool/siteguardian/cli/orchestrate_upgrade.php --target=5.3 --drain-timeout=300 --backup-verified');
@@ -105,8 +106,9 @@ if ($options['check-only']) {
     early_exit::finish($found['errors'] ? 1 : 0);
 }
 
-$mask = umask(0077);
 $journal = orchestrator::folder() . '/upgrade-' . date('Ymd-His') . '.log';
+// After the line above, which sets the mask of Moodle again.
+$mask = umask(0077);
 $handle = fopen($journal, 'a');
 umask($mask);
 if (!$handle) {

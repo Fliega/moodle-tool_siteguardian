@@ -119,6 +119,7 @@ final class deletion_test extends \tool_siteguardian\siteguardian_testcase {
         $this->night();
         $this->assertTrue($DB->record_exists('course', ['id' => $course->id]));
         $DB->set_field(course_state::TABLE, 'timedue', time() - 1);
+        $DB->set_field('course', 'cacherev', time() - DAYSECS, ['id' => $course->id]);
         $this->night();
         $this->assertFalse($DB->record_exists('course', ['id' => $course->id]));
         $this->assertFalse($DB->record_exists(course_state::TABLE, ['courseid' => $course->id]));
@@ -147,6 +148,42 @@ final class deletion_test extends \tool_siteguardian\siteguardian_testcase {
         $this->run_adhoc();
         $this->assertTrue($DB->record_exists('course', ['id' => $course->id]));
         $this->assertSame(course_state::NONE, course_state::get($course->id)->stage);
+    }
+
+    /**
+     * After a visit, or when nobody has acted on it for long, an old notice does not count: everybody is told again.
+     */
+    public function test_old_notice_does_not_count(): void {
+        global $DB;
+        $course = $this->used_course();
+        $policy = $this->policy('delete');
+        $this->redirectMessages();
+        $announced = function (int $notified, int $due) use ($course, $policy) {
+            course_state::set($course->id, [
+                'stage' => course_state::NOTIFIED, 'policyid' => $policy->record->id,
+                'timenotified' => time() - $notified * DAYSECS, 'timedue' => time() - $due * DAYSECS,
+            ]);
+        };
+        // The teacher has opened the course 40 days ago, which is longer than the protection after a visit lasts.
+        $DB->insert_record('user_lastaccess', (object) [
+            'userid' => $course->teacher->id, 'courseid' => $course->id, 'timeaccess' => time() - 40 * DAYSECS,
+        ]);
+        $announced(45, 25);
+        $this->night();
+        $state = course_state::get($course->id);
+        $this->assertTrue($DB->record_exists('course', ['id' => $course->id]));
+        $this->assertGreaterThan(time() + 13 * DAYSECS, $state->timedue);
+        // The same goes for a deletion that is already in the queue.
+        $announced(45, 1);
+        deletion::queue($course->id, $policy->record->id, 0);
+        $this->run_adhoc();
+        $this->assertTrue($DB->record_exists('course', ['id' => $course->id]));
+        // Without a visit, but the policy was off for months.
+        $DB->delete_records('user_lastaccess');
+        $announced(200, 186);
+        $this->night();
+        $this->assertTrue($DB->record_exists('course', ['id' => $course->id]));
+        $this->assertGreaterThan(time() + 13 * DAYSECS, course_state::get($course->id)->timedue);
     }
 
     /**

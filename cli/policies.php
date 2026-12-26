@@ -31,7 +31,7 @@ define('CLI_SCRIPT', true);
 $startdir = getcwd();
 // phpcs:ignore moodle.Files.MoodleInternal.MoodleInternalGlobalState
 require_once(__DIR__ . '/../classes/cli/early_exit.php');
-\tool_siteguardian\cli\early_exit::watch($_SERVER['argv'] ?? []);
+\tool_siteguardian\cli\early_exit::watch($_SERVER['argv'] ?? [], true);
 
 require(__DIR__ . '/../../../../config.php');
 require_once($CFG->libdir . '/clilib.php');
@@ -58,11 +58,12 @@ if ($options['help'] || !$options['export'] && $options['import'] === '') {
 Options:
   --export          Print the policies and limits of this site as JSON
   --import=FILE     Bring this site to the state of the file. - reads the standard input.
-                    New and changed policies are off afterwards
+                    New and changed policies are off afterwards. Settings with which more would be
+                    deleted wait too
   --dry-run         Only show the differences between the file and this site
   --fail-on-warn    With --dry-run: code 2 if there are differences
-  --activate        Show the previews of the policies that are on in the file, and a code
-  --approve=CODE    With --activate: switch these policies on. The code works once, for 30 minutes
+  --activate        Show the previews of what waits, and a code
+  --approve=CODE    With --activate: switch these policies on and change these settings. The code works once, for 30 minutes
   --user=USERNAME   With --activate: who takes the decision. Needs the rights to manage policies and to run cleanups
   --format=FORMAT   text or json (default: text)
   -h, --help        This text
@@ -111,15 +112,17 @@ try {
     }
     if ($options['approve'] !== '') {
         $result['activated'] = $importer->approve((string) $options['approve'], $userid);
-    } else if ($options['activate'] && $importer->waiting()) {
+    } else if ($options['activate'] && ($importer->waiting() || $importer->held())) {
         $preview = $importer->preview($userid);
         $result['previews'] = array_map(
             fn($row) => ['matching' => $row->total, 'bytes' => $row->totalbytes, 'protected' => array_sum($row->skipped)],
             $preview->previews
         );
+        $result['settings'] = $importer->held();
         $result['approve'] = $preview->code;
     } else {
         $result['waiting'] = array_map(fn($policy) => $policy->record->name, $importer->waiting());
+        $result['settings'] = $importer->held();
     }
 } catch (\moodle_exception $e) {
     cli_error($e->getMessage(), early_exit::BROKEN);
@@ -130,7 +133,7 @@ if ($options['format'] === 'json') {
 } else {
     $marks = ['add' => '+', 'change' => '~', 'off' => '-', 'extra' => '?'];
     foreach ($changes as $change) {
-        $line = $marks[$change->action] . ' ' . $change->kind . ' "' . $change->name . '"';
+        $line = $marks[$change->action] . ' ' . $change->kind . ' "' . gate::line($change->name) . '"';
         cli_writeln($line . match ($change->action) {
             'off' => ': switched off',
             'extra' => ': not in the file, stays as it is',
@@ -149,18 +152,22 @@ if ($options['format'] === 'json') {
         cli_writeln("Changes made: {$result['applied']}");
     }
     foreach ($result['waiting'] ?? [] as $name) {
-        cli_writeln("Off, but on in the file: \"$name\". Use --activate to see its preview.");
+        cli_writeln("Off, but on in the file: \"" . gate::line($name) . '". Use --activate to see its preview.');
+    }
+    foreach ($result['settings'] ?? [] as $name => [$old, $new]) {
+        $hint = isset($result['approve']) ? '' : '. Use --activate';
+        cli_writeln("Not changed yet, because more would be deleted: $name $old -> $new$hint");
     }
     foreach ($result['previews'] ?? [] as $name => $row) {
         $size = display_size($row['bytes']);
-        cli_writeln("Preview of \"$name\": {$row['matching']} items, $size, {$row['protected']} protected");
+        cli_writeln("Preview of \"" . gate::line($name) . "\": {$row['matching']} items, $size, {$row['protected']} protected");
     }
     if (isset($result['approve'])) {
-        cli_writeln("Nothing is switched on yet. These policies will change or delete such items every night.\n"
-            . "To switch them on, run the same command again with --approve={$result['approve']}");
+        cli_writeln("Nothing is switched on yet. These policies and settings will change or delete such items every night.\n"
+            . "To approve them, run the same command again with --approve={$result['approve']}");
     }
     foreach ($result['activated'] ?? [] as $name) {
-        cli_writeln("Switched on: \"$name\"");
+        cli_writeln("Approved: \"" . gate::line($name) . '"');
     }
 }
 $differs = $options['dry-run'] && ($changes || !empty($result['waiting']));

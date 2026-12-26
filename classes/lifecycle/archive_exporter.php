@@ -114,7 +114,8 @@ class archive_exporter {
      */
     private static function store(\stored_file $file, int $courseid): string {
         global $CFG;
-        $name = 'course-' . $courseid . '-' . userdate(time(), '%Y%m%d-%H%M%S', 99, false, false) . '.mbz';
+        $name = 'course-' . $courseid . '-' . userdate(time(), '%Y%m%d-%H%M%S', 99, false, false)
+            . '-' . strtolower(random_string(4)) . '.mbz';
         $folder = (string) get_config('tool_siteguardian', 'archivetarget');
         if ($folder !== '') {
             // A folder that is gone must not lead to a deletion without a backup, so this stops with an error.

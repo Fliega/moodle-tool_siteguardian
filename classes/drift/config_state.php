@@ -329,6 +329,9 @@ class config_state {
                 $row[$name] = $this->redactor->value($name, $value);
             }
             ksort($row, SORT_STRING);
+            foreach ($endpoints as $name => $url) {
+                $endpoints[$name] = $this->redactor->value($name === 'token_endpoint' ? 'endpoint' : $name, (string) $url);
+            }
             $result[$record->name] = $row + ['endpoints' => $endpoints];
         }
         ksort($result, SORT_STRING);

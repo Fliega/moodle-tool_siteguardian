@@ -134,10 +134,9 @@ class advisor {
             $findings[] = new finding(
                 $problem['required'] ? 'env_required' : 'env_recommended',
                 $problem['required'] ? finding::ERROR : finding::WARNING,
-                [
-                    'name' => $problem['name'], 'needed' => $problem['needed'] === '' ? '-' : $problem['needed'],
-                    'current' => $problem['current'] === '' ? '-' : $problem['current'],
-                ]
+                ['name' => $problem['name'] . ($problem['needed'] === '' ? '' : get_string('env_versions', 'tool_siteguardian', [
+                    'needed' => $problem['needed'], 'current' => $problem['current'] ?: '-',
+                ]))]
             );
         }
         return $findings;

@@ -22,6 +22,7 @@ use tool_siteguardian\audit\snapshot_store;
 use tool_siteguardian\drift\config_baseline;
 use tool_siteguardian\drift\config_diff;
 use tool_siteguardian\drift\config_state;
+use tool_siteguardian\drift\redactor;
 use tool_siteguardian\external\pin_config;
 
 defined('MOODLE_INTERNAL') || die();
@@ -266,5 +267,18 @@ final class config_drift_test extends \tool_siteguardian\siteguardian_testcase {
         $this->assertSame(['*'], array_column(config_baseline::items(), 'key'));
         $this->expectException(\invalid_parameter_exception::class);
         config_baseline::pin('abc', 0);
+    }
+
+    /**
+     * Additional plugins say themselves which of their settings are passwords, whatever the names are.
+     */
+    public function test_password_fields_are_found(): void {
+        $code = "new admin_setting_configpasswordunmask('local_x/door', 'a', 'b', '');\n"
+            . "new \\admin_setting_encryptedpassword(\"plain\", 'a', 'b');\n"
+            . "new admin_setting_configtext('local_x/city', 'a', 'b', '');";
+        $this->assertSame(['door', 'plain'], redactor::password_fields($code));
+        foreach (['dbpw', 'accesscode'] as $name) {
+            $this->assertTrue(redactor::is_secret($name, 'x1'));
+        }
     }
 }

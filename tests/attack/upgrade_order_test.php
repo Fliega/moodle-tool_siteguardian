@@ -200,6 +200,12 @@ final class upgrade_order_test extends \tool_siteguardian\siteguardian_testcase 
         file_put_contents($CFG->dataroot . '/climaintenance.html', 'closed');
         $this->assertSame(orchestrator::DONE, $this->run_upgrade());
         $this->assertTrue($this->is_closed());
+        // A later run does not say that nothing was changed when an upgrade has failed in between.
+        set_config('allversionshash', 'old');
+        $this->assertSame(orchestrator::CLOSED, $this->run_upgrade(['upgrade.php' => 1]));
+        $this->assertSame(orchestrator::CLOSED, $this->run_upgrade([], ['backup' => false]));
+        $this->assertSame('failed', orchestrator::last()['result']);
+        $this->assertTrue($this->is_closed());
     }
 
     /**

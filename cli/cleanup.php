@@ -28,6 +28,7 @@ define('CLI_SCRIPT', true);
 require(__DIR__ . '/../../../../config.php');
 require_once($CFG->libdir . '/clilib.php');
 
+use tool_siteguardian\cli\gate;
 use tool_siteguardian\lifecycle\cleanup_executor;
 use tool_siteguardian\lifecycle\policy;
 
@@ -55,7 +56,7 @@ Exit codes: 0 done, 1 something could not be changed, 2 wrong options
 
 Policies:");
     foreach (policy::all() as $policy) {
-        cli_writeln("  {$policy->record->id}  {$policy->record->name} (" . $policy->record->actionstage . ', '
+        cli_writeln("  {$policy->record->id}  " . gate::line($policy->record->name) . ' (' . $policy->record->actionstage . ', '
             . ($policy->is_effective() ? 'on' : 'off') . ')');
     }
     exit($options['help'] ? 0 : 2);

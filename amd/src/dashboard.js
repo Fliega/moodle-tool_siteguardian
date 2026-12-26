@@ -119,9 +119,9 @@ export const init = () => {
     listen({
         'siteguardian-scan': scan,
         'siteguardian-preview': cleanup,
-        'siteguardian-accept': async() => {
+        'siteguardian-accept': async(button) => {
             if (await confirm('accept', 'accept_confirm')) {
-                await request('accept_baseline');
+                await request('accept_baseline', {hash: button.dataset.hash});
                 reload();
             }
         },
