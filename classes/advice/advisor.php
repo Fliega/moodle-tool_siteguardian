@@ -56,7 +56,7 @@ class advisor {
             $sections[$name] = snapshot_store::metrics($name);
         }
         $findings = [
-            ...(guard::is_raw_copy() ? [new finding('raw_copy', finding::ERROR, ['url' => guard::production()[0]])] : []),
+            ...self::copy(),
             ...self::from_sections($sections),
             ...self::hints($sections),
             ...self::queue(queue_monitor::read()),
@@ -65,6 +65,15 @@ class advisor {
         $order = array_flip([finding::ERROR, finding::WARNING, finding::NOTICE]);
         usort($findings, fn($a, $b) => $order[$a->level] <=> $order[$b->level]);
         return $findings;
+    }
+
+    /**
+     * Whether this site is a copy that still holds the real people.
+     *
+     * @return finding[]
+     */
+    public static function copy(): array {
+        return guard::is_raw_copy() ? [new finding('raw_copy', finding::ERROR, ['url' => guard::production()[0]])] : [];
     }
 
     /**

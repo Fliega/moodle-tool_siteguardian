@@ -53,6 +53,10 @@ class board {
     public static function cards(array $findings): array {
         $levels = [];
         foreach ($findings as $finding) {
+            if ($finding->rule === 'raw_copy') {
+                // This is about the whole site and stands first in the list of steps. It says nothing about the rights.
+                continue;
+            }
             $levels[rules::RULES[$finding->rule][0]] ??= $finding->level;
         }
         $cards = [];

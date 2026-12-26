@@ -35,6 +35,12 @@
     margin: 1rem 0 1.5rem;
 }
 
+@media (min-width: 1400px) {
+    .siteguardian-cards {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+}
+
 .siteguardian-card {
     display: flex;
     flex-direction: column;

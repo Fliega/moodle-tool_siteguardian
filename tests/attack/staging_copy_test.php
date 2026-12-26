@@ -253,6 +253,11 @@ final class staging_copy_test extends \tool_siteguardian\siteguardian_testcase {
         global $CFG;
         $rules = fn() => array_column(\tool_siteguardian\advice\advisor::current(), 'rule');
         $this->assertContains('raw_copy', $rules());
+        // It concerns the whole site, so the tile about rights must not be red because of it.
+        \tool_siteguardian\audit\scan_runner::run('security');
+        $findings = array_filter(\tool_siteguardian\advice\advisor::current(), fn($finding) => $finding->rule === 'raw_copy');
+        $cards = array_column(\tool_siteguardian\output\board::cards($findings), 'level', 'title');
+        $this->assertSame('success', $cards[get_string('card_security', 'tool_siteguardian')]);
         set_config('sanitizedtime', time(), 'tool_siteguardian');
         $this->assertNotContains('raw_copy', $rules());
         unset_config('sanitizedtime', 'tool_siteguardian');

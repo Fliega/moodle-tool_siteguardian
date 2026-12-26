@@ -94,6 +94,9 @@ foreach ($options['section'] === 'all' ? $names : [$options['section']] as $name
 }
 $report['summary'] = cli_output::summary($report['sections']);
 $findings = advisor::from_sections($report['sections'], (int) $maxmissing);
+if ($options['section'] === 'all') {
+    array_unshift($findings, ...advisor::copy());
+}
 if (isset($report['sections']['tasks'])) {
     array_push($findings, ...advisor::queue(queue_monitor::read()));
 }

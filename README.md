@@ -12,7 +12,7 @@ checks plugins, settings, rights, tasks and caches, and helps with upgrades, mon
 [What is protected](#what-is-protected) · [Command line](#command-line) · [Security testing](#security-testing) · [Privacy](#privacy) · [Changelog](CHANGELOG.md) ·
 [Support](SUPPORT.md)
 
-![Dashboard with key figures and the tab about files](docs/screenshots/files.png)
+![Overview with ten key figures and the list of next steps](docs/screenshots/overview.png)
 
 ## Overview
 
@@ -32,6 +32,8 @@ similar name.
 - Old draft files, expired items in the recycle bin, and database entries whose file is missing on the disk
 - Very large files in activities, with a message to the teachers
 
+![Files with the space in use and the cleanups](docs/screenshots/files.png)
+
 ### Courses
 
 - Policies for old courses: archive (hide and tag), tell teachers, delete. Conditions are the category, the end date, the last visit or
@@ -39,6 +41,8 @@ similar name.
 - Policies for course backups, both automated ones and those teachers made in the course: how many to keep, and how long
 - Recommended policies that can be added with one click. They are switched off at first
 - Empty and test courses in one list
+
+![Policies for old courses and backups](docs/screenshots/courses.png)
 
 ### Overview
 
@@ -54,6 +58,8 @@ similar name.
 - Size of the database, its largest tables and the standard log. Old log entries can be moved into checked, compressed files
 - A command that does the upgrade in the right order and opens the site only if all checks have passed
 
+![Upgrade with open points, requirements and the last upgrade](docs/screenshots/upgrade.png)
+
 ### Failed tasks
 
 - The same error is shown once with the number of failures. A failed task can be started again
@@ -63,18 +69,20 @@ similar name.
 
 - How many learners can be in quizzes at the same time in the next 72 hours, and a message a day before a busy time
 
+![Expected learners in quizzes over 72 hours with the limit](docs/screenshots/exams.png)
+
 ### Monitoring
 
 - Metrics for Prometheus, messages to Slack, Microsoft Teams or an own program, and checks for build pipelines
 - A command that turns a copy of the site into one for tests, without names, secrets and outgoing mail
+
+![Monitoring with the address for Prometheus](docs/screenshots/monitoring.png)
 
 ### Rights
 
 - Roles for the whole site or for categories with far-reaching capabilities, such as managing users or roles
 - What is new since the last review, and which of these people no longer log in
 - Roles of all users or of guests with such capabilities
-
-![Policies for old courses and backups](docs/screenshots/courses.png)
 
 ## Compatibility
 
