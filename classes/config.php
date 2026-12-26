@@ -43,6 +43,11 @@ class config {
         'taskdays' => [7, 1, 90],
         'alertqueueage' => [900, -1, 604800],
         'alertqueuedepth' => [-1, -1, 10000000],
+        'alertrepeat' => [24, 1, 720],
+        'alertexam' => [250, 1, 1000000],
+        'examhours' => [6, 1, 48],
+        'logarchivemonths' => [0, 0, 600],
+        'logkeepmonths' => [0, 0, 600],
     ];
 
     /**

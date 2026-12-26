@@ -20,6 +20,8 @@ namespace tool_siteguardian\check;
 
 use core\check\check;
 use core\check\result;
+use tool_siteguardian\advice\finding;
+use tool_siteguardian\audit\cache_scanner;
 use tool_siteguardian\audit\snapshot_store;
 use tool_siteguardian\config;
 
@@ -61,6 +63,11 @@ class site_hygiene_check extends check {
             ...self::tasks(snapshot_store::metrics('tasks')),
             ...self::security(snapshot_store::metrics('security')),
         ];
+        foreach (cache_scanner::assess(snapshot_store::metrics('cache')) as $finding) {
+            if ($finding->level !== finding::NOTICE) {
+                $findings[] = [$finding->level === finding::ERROR ? result::ERROR : result::WARNING, $finding->message()];
+            }
+        }
         if ($latest['timecreated'] < time() - 3 * DAYSECS) {
             $findings[] = [result::WARNING, get_string('check_old', 'tool_siteguardian', userdate($latest['timecreated']))];
         }

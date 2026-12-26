@@ -1,0 +1,68 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_siteguardian/tab_exams
+
+    Tab about quizzes that many learners will take at the same time.
+
+    Example context (json):
+    {
+        "haspeak": true,
+        "peak": 420,
+        "peaktime": "2 Jan, 9:00",
+        "peakcourses": [{"name": "Biology", "count": 300, "url": "#"}],
+        "limit": 250,
+        "scale": 420,
+        "limitline": 59.5,
+        "bars": [{"height": 100, "label": "2 Jan, 9:00: 420", "high": true, "tick": "2 Jan, 9:00"}],
+        "rows": [{"time": "2 Jan, 9:00", "count": 420, "high": true}],
+        "haswindows": true,
+        "windows": [{"from": "2 Jan, 9:00", "to": "2 Jan, 11:00", "count": 420, "courses": [{"name": "Biology", "count": 300, "url": "#"}]}]
+    }
+}}
+<section class="siteguardian-panel" aria-labelledby="siteguardian-forecast">
+    <h3 id="siteguardian-forecast">{{#str}}exams_forecast, tool_siteguardian{{/str}}</h3>
+    <p class="siteguardian-note">{{#str}}exams_desc, tool_siteguardian{{/str}}</p>
+    {{^haspeak}}<p class="siteguardian-empty">{{#str}}exams_none, tool_siteguardian{{/str}}</p>{{/haspeak}}
+    {{#haspeak}}
+    <p class="siteguardian-peak"><strong>{{peak}}</strong> {{#str}}exams_peak, tool_siteguardian, {{peaktime}}{{/str}}</p>
+    <div class="siteguardian-chart" aria-hidden="true">
+        <span class="siteguardian-chart-top">{{scale}}</span>
+        <div class="siteguardian-chart-plot">
+            {{#limitline}}<span class="siteguardian-chart-limit" style="bottom: {{limitline}}%"><span>{{#str}}exams_limit, tool_siteguardian, {{limit}}{{/str}}</span></span>{{/limitline}}
+            {{#bars}}<span class="siteguardian-chart-slot" title="{{label}}"><span class="siteguardian-chart-bar{{#high}} siteguardian-chart-high{{/high}}" style="height: {{height}}%"></span>{{#tick}}<span class="siteguardian-chart-tick">{{tick}}</span>{{/tick}}</span>{{/bars}}
+        </div>
+    </div>
+    <details>
+        <summary>{{#str}}exams_table, tool_siteguardian{{/str}}</summary>
+        <table class="table siteguardian-table">
+            <caption class="visually-hidden">{{#str}}exams_forecast, tool_siteguardian{{/str}}</caption>
+            <thead><tr><th scope="col">{{#str}}exams_hour, tool_siteguardian{{/str}}</th><th scope="col">{{#str}}exams_learners, tool_siteguardian{{/str}}</th></tr></thead>
+            <tbody>{{#rows}}<tr><td>{{time}}</td><td>{{count}} {{#high}}<span class="siteguardian-badge siteguardian-level-warning">{{#str}}exams_above, tool_siteguardian{{/str}}</span>{{/high}}</td></tr>{{/rows}}</tbody>
+        </table>
+    </details>
+    {{/haspeak}}
+</section>
+<section class="siteguardian-panel" aria-labelledby="siteguardian-windows">
+    <h3 id="siteguardian-windows">{{#str}}exams_windows, tool_siteguardian, {{limit}}{{/str}}</h3>
+    {{^haswindows}}<p class="siteguardian-empty">{{#str}}exams_nowindows, tool_siteguardian{{/str}}</p>{{/haswindows}}
+    {{#windows}}
+    <h4>{{from}} - {{to}}: {{count}}</h4>
+    <ul class="siteguardian-list">{{#courses}}<li><a href="{{url}}">{{name}}</a><span>{{count}}</span></li>{{/courses}}</ul>
+    {{/windows}}
+    {{#haswindows}}<p class="siteguardian-note">{{#str}}exams_todo, tool_siteguardian{{/str}}</p>{{/haswindows}}
+</section>

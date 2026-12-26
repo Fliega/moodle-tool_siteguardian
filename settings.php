@@ -84,6 +84,12 @@ if ($hassiteconfig) {
         $number('archivedays');
 
         $heading('security');
+        $settings->add(new admin_setting_configtextarea(...[
+            'tool_siteguardian/productionurl',
+            new lang_string('setting_productionurl', 'tool_siteguardian'),
+            new lang_string('setting_productionurl_desc', 'tool_siteguardian'),
+            $CFG->wwwroot, PARAM_RAW_TRIMMED, 60, 3,
+        ]));
         $number('dormantdays');
         $settings->add(new admin_setting_configcheckbox(
             'tool_siteguardian/rolealerts',
@@ -102,6 +108,45 @@ if ($hassiteconfig) {
             new lang_string('setting_enableai_desc', 'tool_siteguardian'),
             1
         ));
+
+        $heading('exams');
+        $number('alertexam');
+        $number('examhours');
+
+        $select = function (string $name, string $default, array $values) use ($settings) {
+            $settings->add(new admin_setting_configselect(
+                'tool_siteguardian/' . $name,
+                new lang_string('setting_' . $name, 'tool_siteguardian'),
+                new lang_string('setting_' . $name . '_desc', 'tool_siteguardian'),
+                $default,
+                array_combine($values, array_map(
+                    fn($value) => new lang_string('setting_' . $name . '_' . $value, 'tool_siteguardian'),
+                    $values
+                ))
+            ));
+        };
+        $texts = fn(string $name) => [
+            'tool_siteguardian/' . $name,
+            new lang_string('setting_' . $name, 'tool_siteguardian'),
+            new lang_string('setting_' . $name . '_desc', 'tool_siteguardian'),
+        ];
+        $heading('upgrade');
+        $select('cachenodes', 'auto', ['auto', 'one', 'many']);
+        $number('logarchivemonths');
+        $number('logkeepmonths');
+
+        $heading('monitoring');
+        $settings->add(new admin_setting_configcheckbox(...$texts('metricsenabled'), ...[0]));
+        $settings->add(new \tool_siteguardian\admin_setting_addresses(...$texts('metricsips'), ...['']));
+        $settings->add(new \tool_siteguardian\admin_setting_secret_https(...$texts('webhookurl')));
+        $select('webhookformat', 'json', \tool_siteguardian\integration\webhook::FORMATS);
+        $settings->add(new admin_setting_encryptedpassword(...$texts('webhooksecret')));
+        $select('alertlevel', 'warning', ['warning', 'error']);
+        $number('alertrepeat');
+        $settings->add(new admin_setting_configcheckbox(...$texts('saas_enabled'), ...[0]));
+        $settings->add(new \tool_siteguardian\admin_setting_https(...$texts('saas_endpoint_url'), ...['', PARAM_URL]));
+        $settings->add(new \tool_siteguardian\admin_setting_host_token(...$texts('saas_api_token')));
+        $settings->add(new admin_setting_configtext(...$texts('saas_instance_label'), ...['', PARAM_ALPHANUMEXT]));
     }
     $ADMIN->add('server', $settings);
 }

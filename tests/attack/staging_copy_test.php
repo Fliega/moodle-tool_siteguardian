@@ -1,0 +1,252 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+declare(strict_types=1);
+
+namespace tool_siteguardian\attack;
+
+use tool_siteguardian\staging\guard;
+use tool_siteguardian\staging\sanitizer;
+
+defined('MOODLE_INTERNAL') || die();
+
+require_once(__DIR__ . '/../siteguardian_testcase.php');
+
+/**
+ * Attack: the script for copies runs on the real site, or a copy still holds a person, a password, or a way to reach people.
+ *
+ * @package    tool_siteguardian
+ * @category   test
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers \tool_siteguardian\staging\guard
+ * @covers \tool_siteguardian\staging\sanitizer
+ * @covers \tool_siteguardian\advice\advisor
+ */
+final class staging_copy_test extends \tool_siteguardian\siteguardian_testcase {
+    #[\Override]
+    protected function setUp(): void {
+        global $DB;
+        parent::setUp();
+        set_config('productionurl', "https://moodle.example.edu\n*.school.example # all", 'tool_siteguardian');
+        $DB->set_field_select('user', 'lastaccess', 0, '1 = 1');
+        $DB->delete_records('sessions');
+        unset_config('lastcronstart', 'tool_task');
+    }
+
+    #[\Override]
+    protected function tearDown(): void {
+        putenv('SITEGUARDIAN_PROD');
+        parent::tearDown();
+    }
+
+    /**
+     * Number of reasons to refuse.
+     *
+     * @return int
+     */
+    private function problems(): int {
+        global $CFG;
+        return count(guard::problems($CFG->wwwroot, time()));
+    }
+
+    /**
+     * Every single sign of the real site is enough to refuse.
+     */
+    public function test_refuses_on_the_real_site(): void {
+        global $CFG, $DB, $USER;
+        $this->assertSame(0, $this->problems());
+        $this->assertCount(1, guard::problems('https://other.example.org', time()));
+        $this->assertCount(1, guard::problems('', time()));
+        $this->assertCount(1, guard::problems('javascript:alert(1)', time()));
+
+        foreach (['https://www.example.com/moodle', 'http://WWW.example.com', '*.example.com', "x\nwww.example.com/"] as $pattern) {
+            set_config('productionurl', $pattern, 'tool_siteguardian');
+            $this->assertSame(1, $this->problems(), $pattern);
+        }
+        // Without a known address nobody can tell.
+        set_config('productionurl', " \n# nothing", 'tool_siteguardian');
+        $this->assertSame(1, $this->problems());
+        set_config('productionurl', 'https://moodle.example.edu', 'tool_siteguardian');
+        $this->assertSame(0, $this->problems());
+
+        foreach (['1', 'true', 'YES'] as $value) {
+            putenv("SITEGUARDIAN_PROD=$value");
+            $this->assertSame(1, $this->problems(), $value);
+        }
+        putenv('SITEGUARDIAN_PROD=0');
+        $CFG->tool_siteguardian_production = true;
+        $this->assertSame(1, $this->problems());
+        unset($CFG->tool_siteguardian_production);
+
+        // The copy has the right address, but its config.php still names the real database.
+        set_config('lastcronstart', time() - 50, 'tool_task');
+        $this->assertSame(1, $this->problems());
+        unset_config('lastcronstart', 'tool_task');
+        $DB->set_field('user', 'lastaccess', time() - 50, ['id' => $USER->id]);
+        $this->assertSame(1, $this->problems());
+    }
+
+    /**
+     * Nothing of a person is left in the tables that are named, and testers stay.
+     */
+    public function test_people_are_gone(): void {
+        global $CFG, $DB;
+        $generator = $this->getDataGenerator();
+        $text = $generator->create_custom_profile_field(['shortname' => 'pet', 'name' => 'Pet', 'datatype' => 'text']);
+        $secret = [
+            'username' => 'zebraqname', 'firstname' => 'Zebraqfirst', 'lastname' => 'Zebraqlast',
+            'email' => 'zebraqmail@example.com',
+            'idnumber' => 'Zebraqid', 'phone1' => 'Zebraqphone', 'phone2' => 'Zebraqmobile',
+            'address' => 'Zebraqstreet', 'city' => 'Zebraqcity',
+            'institution' => 'Zebraqinst', 'department' => 'Zebraqdep',
+            'description' => 'Zebraqabout', 'middlename' => 'Zebraqmiddle',
+            'alternatename' => 'Zebraqalt', 'lastip' => '203.0.113.77', 'password' => 'Zebraqpass-1',
+            'profile_field_pet' => 'Zebraqdog',
+        ];
+        $user = $generator->create_user($secret);
+        $tester = $generator->create_user(['username' => 'tester', 'firstname' => 'Tess', 'email' => 'tess@example.com']);
+        // Somebody has taken the name that another person will get.
+        $taker = $generator->create_user(['username' => 'person-' . $user->id]);
+        $gone = $generator->create_user(['username' => 'zebraqdeleted', 'email' => 'zebraqdeleted@example.com']);
+        delete_user($gone);
+        set_user_preference('message_processor_email_email', 'zebraqother@example.com', $user);
+        $course = $generator->create_course();
+        $generator->enrol_user($user->id, $course->id);
+        $generator->enrol_user($tester->id, $course->id);
+        \core_message\api::send_message_to_conversation(
+            (int) $user->id,
+            \core_message\api::create_conversation(
+                \core_message\api::MESSAGE_CONVERSATION_TYPE_INDIVIDUAL,
+                [(int) $user->id, (int) $tester->id]
+            )->id,
+            'Zebraqmessage',
+            (int) FORMAT_PLAIN
+        );
+        $DB->insert_record('logstore_standard_log', (object) [
+            'eventname' => '\core\event\user_loggedout', 'component' => 'core', 'action' => 'loggedout', 'target' => 'user',
+            'crud' => 'r', 'edulevel' => 0, 'contextid' => 1,
+            'contextlevel' => 10, 'contextinstanceid' => 0, 'userid' => $user->id, 'timecreated' => 1, 'ip' => '203.0.113.77',
+            'other' => '{"username":"zebraqname"}',
+        ]);
+        $this->task_log('Mail to zebraqmail@example.com');
+        $before = $DB->get_record('user', ['id' => $tester->id]);
+
+        $names = ['tester', get_admin()->username];
+        $planned = array_filter(iterator_to_array((new sanitizer($names))->run(true, [])));
+        $this->assertSame('Zebraqfirst', $DB->get_field('user', 'firstname', ['id' => $user->id]));
+        $done = array_filter(iterator_to_array((new sanitizer($names))->run(false, [])));
+        unset($planned['texts'], $done['texts']);
+        $this->assertSame($planned, $done);
+
+        foreach ($DB->get_tables() as $table) {
+            $rows = strtolower(json_encode($DB->get_records($table)));
+            foreach (['zebraq', '203.0.113.77'] as $word) {
+                $this->assertFalse(strpos($rows, $word), "$table still has $word");
+            }
+        }
+        $record = $DB->get_record('user', ['id' => $user->id]);
+        $this->assertSame(["person-$user->id", 'Person', (string) $user->id, "person-$user->id@example.invalid", 'not cached'], [
+            $record->username, $record->firstname, $record->lastname, $record->email, $record->password,
+        ]);
+        $this->assertSame("person-$taker->id", $DB->get_field('user', 'username', ['id' => $taker->id]));
+        $where = ['userid' => $user->id, 'fieldid' => $text->id];
+        $this->assertSame("Value $user->id", $DB->get_field('user_info_data', 'data', $where));
+        $this->assertEquals($before, $DB->get_record('user', ['id' => $tester->id]));
+        $this->assertSame('guest', $DB->get_field('user', 'username', ['id' => $CFG->siteguest]));
+        $this->assertTrue(is_enrolled(\core\context\course::instance($course->id), $user->id));
+
+        // A second run gives the same names.
+        iterator_to_array((new sanitizer($names))->run(false, []));
+        $this->assertEquals($record, $DB->get_record('user', ['id' => $user->id]));
+        // The log can still be read.
+        $store = new \logstore_standard\log\store(get_log_manager(true));
+        $events = $store->get_events_select('userid = ? AND timecreated = 1', [$user->id], '', 0, 0);
+        $this->assertCount(1, $events);
+        $this->assertNull(reset($events)->other);
+    }
+
+    /**
+     * No secret stays, no way out stays open, and what Moodle needs to run stays.
+     */
+    public function test_secrets_and_ways_out(): void {
+        global $CFG, $DB;
+        $admins = $CFG->siteadmins;
+        $identifier = get_site_identifier();
+        $settings = [
+            'smtphosts' => 'mail.example.edu', 'smtpuser' => 'u', 'smtppass' => 'zebraqsecret',
+            'cronremotepassword' => 'zebraqsecret',
+        ];
+        foreach ($settings as $name => $value) {
+            set_config($name, $value);
+        }
+        set_config('s3_secret', 'zebraqsecret', 'tool_objectfs');
+        set_config('bind_pw', 'zebraqsecret', 'auth_ldap');
+        set_config('webhookurl', \core\encryption::encrypt('https://hooks.example.com/zebraqsecret'), 'tool_siteguardian');
+        set_config('saas_enabled', 1, 'tool_siteguardian');
+        \tool_siteguardian\integration\metrics::create_token(0);
+        $DB->insert_record('payment_gateways', (object) [
+            'accountid' => 1, 'gateway' => 'paypal', 'enabled' => 1, 'config' => '{"secret":"zebraqsecret"}', 'timecreated' => 1,
+            'timemodified' => 1,
+        ]);
+        iterator_to_array((new sanitizer([]))->run(false, []));
+        foreach (['config', 'config_plugins', 'config_log', 'payment_gateways'] as $table) {
+            $this->assertStringNotContainsString('zebraqsecret', json_encode($DB->get_records($table)), $table);
+        }
+        $this->assertSame('1', $DB->get_field('config', 'value', ['name' => 'noemailever']));
+        $this->assertSame('', $DB->get_field('config', 'value', ['name' => 'smtphosts']));
+        $this->assertFalse(\tool_siteguardian\integration\webhook::is_ready());
+        $this->assertFalse(\tool_siteguardian\integration\metrics::has_token());
+        $this->assertNull(\tool_siteguardian\integration\telemetry::push());
+        $this->assertFalse($DB->record_exists_select('message_processors', "enabled = 1 AND name <> 'popup'"));
+        $this->assertSame($admins, $DB->get_field('config', 'value', ['name' => 'siteadmins']));
+        $this->assertSame($identifier, $DB->get_field('config', 'value', ['name' => 'siteidentifier']));
+    }
+
+    /**
+     * Old addresses in texts lead to the copy, but the settings keep the address of the real site.
+     */
+    public function test_addresses(): void {
+        global $CFG, $DB;
+        $course = $this->getDataGenerator()->create_course(['summary' => '<a href="https://moodle.example.edu/x">x</a>']);
+        iterator_to_array((new sanitizer([]))->run(false, ['https://moodle.example.edu']), false);
+        $this->assertStringContainsString($CFG->wwwroot . '/x', $DB->get_field('course', 'summary', ['id' => $course->id]));
+        $this->assertSame('https://moodle.example.edu', guard::production()[0]);
+    }
+
+    /**
+     * A wrong name in the list of testers stops the script before anything is changed.
+     */
+    public function test_wrong_tester(): void {
+        $this->expectException(\moodle_exception::class);
+        new sanitizer(['nobody']);
+    }
+
+    /**
+     * An untreated copy is reported, a treated one and the real site are not.
+     */
+    public function test_raw_copy_is_reported(): void {
+        global $CFG;
+        $rules = fn() => array_column(\tool_siteguardian\advice\advisor::current(), 'rule');
+        $this->assertContains('raw_copy', $rules());
+        set_config('sanitizedtime', time(), 'tool_siteguardian');
+        $this->assertNotContains('raw_copy', $rules());
+        unset_config('sanitizedtime', 'tool_siteguardian');
+        set_config('productionurl', $CFG->wwwroot, 'tool_siteguardian');
+        $this->assertNotContains('raw_copy', $rules());
+    }
+}

@@ -35,6 +35,7 @@ require_once($CFG->libdir . '/clilib.php');
 
 use tool_siteguardian\advice\advisor;
 use tool_siteguardian\audit\db_health;
+use tool_siteguardian\audit\plugin_risk;
 use tool_siteguardian\audit\plugin_scanner;
 use tool_siteguardian\cli\early_exit;
 use tool_siteguardian\cli\gate;
@@ -42,7 +43,7 @@ use tool_siteguardian\cli\gate;
 [$options, $unknown] = cli_get_params(
     [
         'target' => plugin_scanner::branch_name(plugin_scanner::default_target()), 'format' => 'text', 'strict' => false,
-        'fail-on-warn' => false, 'help' => false,
+        'fail-on-warn' => false, 'max-risk' => (string) (plugin_risk::LEVELS['high'] - 1), 'help' => false,
     ],
     ['h' => 'help', 't' => 'target']
 );
@@ -60,6 +61,7 @@ Options:
   --format=FORMAT  text, json, github (annotations) or sarif (default: text)
   --strict         Use the exit codes for pipelines, see below
   --fail-on-warn   Like --strict, but warnings give code 2
+  --max-risk=N     Highest risk score of a plugin that does not stop a pipeline, 0 to 100 (default: 49)
   -h, --help       This text
 
 Exit codes: 0 ready, 1 something stops the upgrade, 2 wrong options
@@ -70,14 +72,19 @@ Example:
   php admin/tool/siteguardian/cli/upgrade_check.php --target=5.3 --strict --format=github");
     early_exit::finish(0);
 }
-if ($target === null || !in_array($options['format'], gate::FORMATS, true)) {
-    cli_error('Unknown target or format, see --help.', 2);
+$maxrisk = (string) $options['max-risk'];
+if ($target === null || !in_array($options['format'], gate::FORMATS, true) || !ctype_digit($maxrisk) || $maxrisk > 100) {
+    cli_error('Unknown target, format or number, see --help.', 2);
 }
 
 $report = plugin_scanner::check($target);
-$report['database'] = db_health::scan();
+$report['database'] = db_health::scan($target);
 $environment = $report['environment'];
 $findings = advisor::from_sections(['upgrade' => $report, 'database' => $report['database']]);
+$findings = array_values(array_filter(
+    $findings,
+    fn($finding) => $finding->rule !== 'plugin_risk' || $finding->values['score'] > (int) $maxrisk
+));
 $stopped = $report['blockers'] || $environment['known'] && !$environment['passed'];
 $code = $options['strict'] || $options['fail-on-warn']
     ? gate::exit_code($findings, (bool) $options['fail-on-warn'])
@@ -93,12 +100,14 @@ if ($options['format'] === 'json') {
 }
 foreach ($report['plugins'] as $row) {
     cli_writeln(sprintf(
-        '%-40s %-14s %-12s uses: %-8s privacy: %-9s%s',
+        '%-40s %-14s %-12s uses: %-8s privacy: %-9s risk: %-3d %-9s%s',
         $row['component'],
         $row['verdict'],
         $row['supported'] ?: '-',
         $row['usage'] ?? '?',
         $row['privacy'],
+        $row['risk']['score'],
+        $row['risk']['level'],
         $row['drift'] ? ' tables differ: ' . count($row['drift']) : ''
     ));
 }

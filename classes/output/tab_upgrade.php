@@ -19,9 +19,13 @@ declare(strict_types=1);
 namespace tool_siteguardian\output;
 
 use renderer_base;
+use tool_siteguardian\audit\cache_scanner;
 use tool_siteguardian\audit\db_health;
+use tool_siteguardian\audit\plugin_risk;
 use tool_siteguardian\audit\plugin_scanner;
 use tool_siteguardian\audit\snapshot_store;
+use tool_siteguardian\lifecycle\log_archiver;
+use tool_siteguardian\upgrade\orchestrator;
 
 /**
  * Tab about plugins and the database.
@@ -68,6 +72,10 @@ class tab_upgrade extends tab {
             'exportprivacy' => self::link('/admin/tool/siteguardian/export.php', ['report' => 'privacy', 'sesskey' => sesskey()]),
             'database' => self::database(),
             'config' => self::config_changes(false),
+            'caches' => self::caches(),
+            'command' => 'php admin/tool/siteguardian/cli/orchestrate_upgrade.php --target='
+                . plugin_scanner::branch_name($data['target']) . ' --backup-verified',
+            'lastrun' => self::last_run(),
         ];
     }
 
@@ -92,6 +100,49 @@ class tab_upgrade extends tab {
             'update' => $row['update'],
             'drift' => $row['drift'],
             'hasdrift' => (bool) $row['drift'],
+            'risk' => isset($row['risk']) ? self::risk($row) : null,
+        ];
+    }
+
+    /**
+     * The last run of the script for upgrades.
+     *
+     * @return array|null
+     */
+    private static function last_run(): ?array {
+        $last = orchestrator::last();
+        if (!$last || !$last['result']) {
+            return null;
+        }
+        return [
+            'text' => get_string('upgraderun_' . $last['result'], 'tool_siteguardian', (object) [
+                'target' => plugin_scanner::branch_name((int) $last['target']), 'time' => self::date((int) $last['ended']),
+                'duration' => format_time(max(1, $last['ended'] - $last['started'])),
+            ]),
+            'level' => ['done' => 'success', 'stopped' => 'warning', 'failed' => 'danger'][$last['result']],
+        ];
+    }
+
+    /**
+     * Risk of a plugin with its reasons.
+     *
+     * @param array $row
+     * @return array
+     */
+    private static function risk(array $row): array {
+        $risk = $row['risk'];
+        $mayread = has_capability('moodle/site:config', \core\context\system::instance());
+        $places = $mayread ? array_merge(...array_values($row['places'])) : [];
+        return [
+            'score' => $risk['score'],
+            'name' => get_string('risklevel_' . $risk['level'], 'tool_siteguardian'),
+            'level' => ['low' => 'success', 'medium' => 'warning', 'high' => 'danger', 'critical' => 'danger'][$risk['level']],
+            'reasons' => plugin_risk::texts($risk),
+            'hasreasons' => (bool) $risk['reasons'],
+            'advice' => $risk['advice']
+                ? get_string('risk_advice_' . $risk['advice'], 'tool_siteguardian', $row['usage'] ?? '?') : '',
+            // Where to look is of use to administrators, and to an attacker as well.
+            'places' => implode(', ', $places),
         ];
     }
 
@@ -114,6 +165,15 @@ class tab_upgrade extends tab {
             'tables' => array_map(fn($table) => ['size' => display_size($table['bytes'])] + $table, $data['tables']),
             'wrongengine' => implode(', ', array_slice($data['wrongengine'], 0, 20)),
             'wrongcollation' => implode(', ', array_slice($data['wrongcollation'], 0, 20)),
+            'large' => array_map(
+                fn($table) => get_string(
+                    $table['changes'] ? 'finding_table_upgrade' : 'finding_table_large',
+                    'tool_siteguardian',
+                    (object) (['size' => display_size($table['bytes'])] + $table)
+                ),
+                $data['large'] ?? []
+            ),
+            'archive' => self::archive(),
             'logrows' => $log['rows'],
             'logsize' => display_size($log['bytes']),
             'logoldest' => self::date($log['oldest']),
@@ -123,5 +183,57 @@ class tab_upgrade extends tab {
             'logadvice' => $log['advice'] ? get_string('log_advice', 'tool_siteguardian', db_health::LOGDAYS) : '',
             'logurl' => self::link('/admin/settings.php', ['section' => 'logsettingstandard']),
         ];
+    }
+
+    /**
+     * Where the caches are.
+     *
+     * @return array Empty if there was no scan yet
+     */
+    private static function caches(): array {
+        $data = snapshot_store::metrics('cache');
+        if (!$data) {
+            return [];
+        }
+        return [
+            'problems' => array_values(array_unique(array_map(fn($finding) => $finding->message(), cache_scanner::assess($data)))),
+            'stores' => array_map(fn($row) => [
+                'name' => $row['name'],
+                'kind' => get_string('cachekind_' . $row['kind'], 'tool_siteguardian'),
+                'definitions' => $row['definitions'],
+                'answer' => match (true) {
+                    $row['ready'] === false => get_string('noanswer', 'tool_siteguardian'),
+                    $row['latency'] !== null => get_string('milliseconds', 'tool_siteguardian', format_float($row['latency'], 2)),
+                    default => '-',
+                },
+                'hits' => $row['hits'] === null ? '-' : $row['hits'] . ' %',
+            ], $data['stores']),
+            'nodes' => get_string(
+                ($data['nodes']['many'] ? 'nodes_many' : 'nodes_one') . ($data['nodes']['sure'] ? '' : '_guess'),
+                'tool_siteguardian'
+            ),
+            'locks' => $data['locks'],
+            'cacheurl' => has_capability('moodle/site:config', \core\context\system::instance())
+                ? self::link('/cache/admin.php') : '',
+        ];
+    }
+
+    /**
+     * Rows of the logs that were moved into files.
+     *
+     * @return array|null Null if there are none
+     */
+    private static function archive(): ?array {
+        try {
+            $files = log_archiver::files();
+        } catch (\moodle_exception $e) {
+            return null;
+        }
+        return $files ? [
+            'files' => count($files),
+            'rows' => array_sum(array_column($files, 'rows')),
+            'size' => display_size(array_sum(array_column($files, 'bytes'))),
+            'last' => self::date((int) reset($files)['created']),
+        ] : null;
     }
 }

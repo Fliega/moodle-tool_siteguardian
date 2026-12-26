@@ -125,6 +125,10 @@ class plugin_scanner {
             'drift' => count(array_filter($rows, fn($row) => (bool) $row['drift'])),
             'score' => $rows ? (int) floor(100 * $ready / count($rows)) : 100,
             'environment' => $environment,
+            'risks' => array_merge(
+                array_fill_keys(array_keys(plugin_risk::LEVELS), 0),
+                array_count_values(array_column(array_column($rows, 'risk'), 'level'))
+            ),
         ];
     }
 
@@ -138,7 +142,7 @@ class plugin_scanner {
      */
     private static function row(base $plugin, usage_counter $counter, int $target): array {
         $supported = $plugin->pluginsupported ?? null;
-        return [
+        $row = [
             'component' => $plugin->component,
             'path' => self::path($plugin),
             'name' => (string) $plugin->displayname,
@@ -152,6 +156,10 @@ class plugin_scanner {
             'privacy' => self::privacy($plugin->component),
             'drift' => self::drift($plugin),
         ];
+        $code = code_scanner::scan((string) $plugin->rootdir);
+        $row['risk'] = plugin_risk::assess($row, plugin_catalogue::entry($plugin), $code['hits'], time());
+        $row['places'] = $code['places'];
+        return $row;
     }
 
     /**
@@ -221,7 +229,9 @@ class plugin_scanner {
         global $CFG, $DB;
         require_once($CFG->libdir . '/ddllib.php');
         $path = $plugin->rootdir ? $plugin->rootdir . '/db/install.xml' : '';
-        if (!$path || !is_readable($path) || !$plugin->versiondb) {
+        // Before its upgrade a plugin has the tables of the old version, which is not a fault.
+        $iswaiting = (string) $plugin->versiondisk !== (string) $plugin->versiondb;
+        if (!$path || !is_readable($path) || $iswaiting) {
             return [];
         }
         $file = new \xmldb_file($path);

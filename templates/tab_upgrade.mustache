@@ -43,6 +43,15 @@
                 "supported": "4.5 - 5.3",
                 "verdict": "Not declared",
                 "level": "warning",
+                "risk": {
+                    "score": 35,
+                    "name": "Medium",
+                    "level": "warning",
+                    "hasreasons": true,
+                    "reasons": ["no release for 40 months"],
+                    "advice": "Nobody uses it, so removing it is the safest way.",
+                    "places": "lib.php:12"
+                },
                 "privacy": "Declares personal data",
                 "noprivacy": false,
                 "update": false,
@@ -89,6 +98,13 @@
             "logadvice": "",
             "logurl": "#"
         },
+        "caches": {
+            "problems": [],
+            "stores": [{"name": "Redis", "kind": "Shared", "definitions": 90, "answer": "0.4 ms", "hits": "97 %"}],
+            "nodes": "One server.",
+            "locks": "postgres",
+            "cacheurl": "#"
+        },
         "config": {
             "pinned": "",
             "hash": "abc",
@@ -98,6 +114,8 @@
             "exporturl": "#",
             "otherurl": "#"
         },
+        "command": "php admin/tool/siteguardian/cli/orchestrate_upgrade.php --target=5.3 --backup-verified",
+        "lastrun": {"text": "The last upgrade ended well.", "level": "success"},
         "canmanage": true
     }
 }}
@@ -119,6 +137,7 @@
         {{/canmanage}}
     </div>
     <p>{{summary}}</p>
+    {{#lastrun}}<p class="alert alert-{{level}}">{{text}}</p>{{/lastrun}}
     {{#envunknown}}<p class="alert alert-info">{{#str}}envunknown, tool_siteguardian{{/str}}</p>{{/envunknown}}
     {{#envpassed}}<p class="alert alert-success">{{#str}}envpassed, tool_siteguardian{{/str}}</p>{{/envpassed}}
     {{#envfailed}}<p class="alert alert-danger">{{#str}}envfailed, tool_siteguardian{{/str}}</p>{{/envfailed}}
@@ -136,6 +155,7 @@
             <thead><tr>
                 <th scope="col">{{#str}}column_plugin, tool_siteguardian{{/str}}</th><th scope="col">{{#str}}column_usage, tool_siteguardian{{/str}}</th>
                 <th scope="col">{{#str}}column_supported, tool_siteguardian{{/str}}</th><th scope="col">{{#str}}column_result, tool_siteguardian{{/str}}</th>
+                <th scope="col">{{#str}}column_risk, tool_siteguardian{{/str}}</th>
                 <th scope="col">{{#str}}column_privacy, tool_siteguardian{{/str}}</th>
             </tr></thead>
             <tbody>
@@ -151,6 +171,19 @@
                         <details><summary>{{#str}}drift, tool_siteguardian{{/str}}</summary><ul>{{#drift}}<li>{{.}}</li>{{/drift}}</ul></details>
                         {{/hasdrift}}
                     </td>
+                    <td>
+                        {{#risk}}
+                        <span class="siteguardian-badge siteguardian-level-{{level}}">{{name}}, {{score}}</span>
+                        {{#hasreasons}}
+                        <details>
+                            <summary>{{#str}}risk_why, tool_siteguardian{{/str}}</summary>
+                            <ul>{{#reasons}}<li>{{.}}</li>{{/reasons}}</ul>
+                            {{#advice}}<p>{{advice}}</p>{{/advice}}
+                            {{#places}}<p class="siteguardian-note siteguardian-wrap">{{places}}</p>{{/places}}
+                        </details>
+                        {{/hasreasons}}
+                        {{/risk}}
+                    </td>
                     <td>{{privacy}}{{#noprivacy}} <span class="siteguardian-badge siteguardian-level-danger">{{#str}}gap, tool_siteguardian{{/str}}</span>{{/noprivacy}}</td>
                 </tr>
                 {{/plugins}}
@@ -160,6 +193,11 @@
     {{/hasplugins}}
     <a class="btn btn-secondary" href="{{exportplugins}}">{{#str}}exportplugins, tool_siteguardian{{/str}}</a>
     <a class="btn btn-secondary" href="{{exportprivacy}}">{{#str}}exportprivacy, tool_siteguardian{{/str}}</a>
+    {{#canmanage}}
+    <h4>{{#str}}upgraderun_heading, tool_siteguardian{{/str}}</h4>
+    <p class="siteguardian-note">{{#str}}upgraderun_desc, tool_siteguardian{{/str}}</p>
+    <p><code>{{command}}</code></p>
+    {{/canmanage}}
 </section>
 {{#config}}
 <section class="siteguardian-panel" aria-labelledby="siteguardian-config">
@@ -176,6 +214,25 @@
     {{#exporturl}}<a class="btn btn-secondary" href="{{exporturl}}">{{#str}}exportconfig, tool_siteguardian{{/str}}</a>{{/exporturl}}
 </section>
 {{/config}}
+{{#caches}}
+<section class="siteguardian-panel" aria-labelledby="siteguardian-caches">
+    <h3 id="siteguardian-caches">{{#str}}caches, tool_siteguardian{{/str}}</h3>
+    <p class="siteguardian-note">{{#str}}caches_desc, tool_siteguardian{{/str}}</p>
+    {{#problems}}<p class="alert alert-warning">{{.}}</p>{{/problems}}
+    <div class="siteguardian-scroll">
+        <table class="table siteguardian-table">
+            <caption class="visually-hidden">{{#str}}caches, tool_siteguardian{{/str}}</caption>
+            <thead><tr>
+                <th scope="col">{{#str}}column_store, tool_siteguardian{{/str}}</th><th scope="col">{{#str}}column_kind, tool_siteguardian{{/str}}</th>
+                <th scope="col">{{#str}}column_definitions, tool_siteguardian{{/str}}</th><th scope="col">{{#str}}column_answer, tool_siteguardian{{/str}}</th>
+                <th scope="col">{{#str}}column_hits, tool_siteguardian{{/str}}</th>
+            </tr></thead>
+            <tbody>{{#stores}}<tr><td>{{name}}</td><td>{{kind}}</td><td>{{definitions}}</td><td>{{answer}}</td><td>{{hits}}</td></tr>{{/stores}}</tbody>
+        </table>
+    </div>
+    <p class="siteguardian-note">{{nodes}} {{#str}}caches_locks, tool_siteguardian, {{locks}}{{/str}} {{#cacheurl}}<a href="{{cacheurl}}">{{#str}}caches_open, tool_siteguardian{{/str}}</a>{{/cacheurl}}</p>
+</section>
+{{/caches}}
 {{#database}}
 <section class="siteguardian-panel" aria-labelledby="siteguardian-database">
     <h3 id="siteguardian-database">{{#str}}database, tool_siteguardian{{/str}}</h3>
@@ -189,9 +246,12 @@
     {{#wrongengine}}<p class="alert alert-warning">{{#str}}dbengine, tool_siteguardian, {{wrongengine}}{{/str}}</p>{{/wrongengine}}
     {{#wrongcollation}}<p class="alert alert-warning">{{#str}}dbcollation, tool_siteguardian, {{wrongcollation}}{{/str}}</p>{{/wrongcollation}}
     {{/supported}}
+    {{#large}}<p class="alert alert-warning">{{.}}</p>{{/large}}
     <h4>{{#str}}log, tool_siteguardian{{/str}}</h4>
     <p>{{#str}}log_desc, tool_siteguardian, { "rows": {{logrows}}, "size": {{#quote}}{{logsize}}{{/quote}}, "oldest": {{#quote}}{{logoldest}}{{/quote}}, "lifetime": {{#quote}}{{loglifetime}}{{/quote}} }{{/str}}</p>
     {{#logadvice}}<p class="alert alert-warning">{{logadvice}} <a href="{{logurl}}">{{#str}}settings{{/str}}</a></p>{{/logadvice}}
+    <p class="siteguardian-note">{{#str}}archive_desc, tool_siteguardian{{/str}} <code>php admin/tool/siteguardian/cli/archive_logs.php --months=12</code></p>
+    {{#archive}}<p>{{#str}}archive_state, tool_siteguardian, { "files": {{files}}, "rows": {{rows}}, "size": {{#quote}}{{size}}{{/quote}}, "last": {{#quote}}{{last}}{{/quote}} }{{/str}}</p>{{/archive}}
     {{#supported}}
     <h4>{{#str}}dblargest, tool_siteguardian{{/str}}</h4>
     <ul class="siteguardian-list">

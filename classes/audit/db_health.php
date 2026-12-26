@@ -39,9 +39,10 @@ class db_health {
     /**
      * Checks.
      *
+     * @param int|null $target Branch of the next version, null for the one that is chosen on the dashboard
      * @return array
      */
-    public static function scan(): array {
+    public static function scan(?int $target = null): array {
         global $DB;
         $report = match ($DB->get_dbfamily()) {
             'mysql' => self::mysql(),
@@ -52,6 +53,7 @@ class db_health {
         $report['tablecount'] = count($report['tables']);
         $report['bytes'] = array_sum(array_column($report['tables'], 'bytes'));
         $report['log'] = self::log($report['tables']);
+        $report['large'] = upgrade_load::check($report['tables'], $target ?? plugin_scanner::default_target());
         $report['tables'] = array_slice($report['tables'], 0, 10);
         $report['family'] = $DB->get_dbfamily();
         $report['problems'] = count($report['wrongengine']) + count($report['wrongcollation'])

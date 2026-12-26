@@ -18,10 +18,14 @@ declare(strict_types=1);
 
 namespace tool_siteguardian\advice;
 
+use tool_siteguardian\audit\cache_scanner;
+use tool_siteguardian\audit\exam_forecast;
+use tool_siteguardian\audit\plugin_risk;
 use tool_siteguardian\audit\queue_monitor;
 use tool_siteguardian\audit\scan_runner;
 use tool_siteguardian\audit\snapshot_store;
 use tool_siteguardian\config;
+use tool_siteguardian\staging\guard;
 
 /**
  * Turns the results of the scans into findings.
@@ -51,7 +55,13 @@ class advisor {
         foreach (scan_runner::names() as $name) {
             $sections[$name] = snapshot_store::metrics($name);
         }
-        $findings = [...self::from_sections($sections), ...self::hints($sections), ...self::queue(queue_monitor::read())];
+        $findings = [
+            ...(guard::is_raw_copy() ? [new finding('raw_copy', finding::ERROR, ['url' => guard::production()[0]])] : []),
+            ...self::from_sections($sections),
+            ...self::hints($sections),
+            ...self::queue(queue_monitor::read()),
+            ...exam_forecast::assess(exam_forecast::read(), time()),
+        ];
         $order = array_flip([finding::ERROR, finding::WARNING, finding::NOTICE]);
         usort($findings, fn($a, $b) => $order[$a->level] <=> $order[$b->level]);
         return $findings;
@@ -73,6 +83,7 @@ class advisor {
             ...self::security($sections['security'] ?? []),
             ...self::tasks($sections['tasks'] ?? []),
             ...self::config($sections['config'] ?? []),
+            ...cache_scanner::assess($sections['cache'] ?? []),
         ];
     }
 
@@ -94,6 +105,21 @@ class advisor {
                 $values['details'] = implode('; ', array_slice($row['drift'], 0, 3));
                 $values['count'] = count($row['drift']);
                 $findings[] = new finding('schema_drift', finding::ERROR, $values, $path);
+            }
+            $risk = $row['risk'] ?? null;
+            if ($risk && in_array($risk['level'], ['high', 'critical'], true)) {
+                $reasons = implode('; ', plugin_risk::texts($risk));
+                $advice = get_string('risk_advice_' . $risk['advice'], 'tool_siteguardian', $row['usage'] ?? '?');
+                $findings[] = new finding(
+                    'plugin_risk',
+                    finding::ERROR,
+                    ['component' => $row['component'], 'score' => $risk['score'], 'details' => $reasons, 'advice' => $advice],
+                    $path
+                );
+            } else if (isset($risk['reasons']['age']) || isset($risk['reasons']['deprecated'])) {
+                $kind = isset($risk['reasons']['deprecated']) ? 'deprecated' : 'age';
+                $details = get_string('risk_' . $kind, 'tool_siteguardian', $risk['reasons'][$kind][1]);
+                $findings[] = new finding('plugin_abandoned', finding::WARNING, $values + ['reason' => $details], $path);
             }
             if ($row['update']) {
                 $findings[] = new finding('plugin_update', finding::WARNING, $values, $path);
@@ -129,6 +155,12 @@ class advisor {
         if ($tables) {
             $values = ['count' => count($tables), 'details' => implode(', ', array_slice($tables, 0, 5))];
             $findings[] = new finding('database_tables', finding::WARNING, $values);
+        }
+        foreach ($report['large'] ?? [] as $table) {
+            $values = ['name' => $table['name'], 'rows' => $table['rows'], 'size' => display_size($table['bytes'])];
+            $findings[] = $table['changes']
+                ? new finding('table_upgrade', finding::WARNING, $values + ['minutes' => $table['minutes']])
+                : new finding('table_large', finding::NOTICE, $values);
         }
         if (!empty($report['log']['advice'])) {
             $findings[] = new finding('log_size', finding::WARNING, ['count' => $report['log']['rows']]);
@@ -180,7 +212,9 @@ class advisor {
         $settings = $report['items'] - $report['rights'];
         if ($report['rights']) {
             $level = $report['important'] ? finding::ERROR : finding::WARNING;
-            $findings[] = new finding('rights_drift', $level, ['count' => $report['rights']]);
+            // The mark tells one set of changes from another, also when their number is the same.
+            $mark = sha1(implode('|', $report['names']));
+            $findings[] = new finding('rights_drift', $level, ['count' => $report['rights'], 'mark' => $mark]);
         }
         if ($settings) {
             $findings[] = new finding('config_drift', finding::WARNING, ['count' => $settings]);
@@ -242,6 +276,10 @@ class advisor {
         }
         if ($sections['config'] && !$sections['config']['pinned']) {
             $findings[] = new finding('config_open', finding::NOTICE);
+        }
+        $delivery = json_decode((string) get_config('tool_siteguardian', 'lastdelivery'), true);
+        if ($delivery && !$delivery['ok']) {
+            $findings[] = new finding('webhook_failed', finding::WARNING, ['time' => userdate($delivery['time'])]);
         }
         $latest = snapshot_store::latest('storage');
         if ($latest && $latest['timecreated'] < time() - 3 * DAYSECS) {

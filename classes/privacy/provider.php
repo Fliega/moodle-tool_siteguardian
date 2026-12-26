@@ -66,6 +66,12 @@ class provider implements
         }
         $collection->add_subsystem_link('core_ai', [], 'privacy:metadata:core_ai');
         $collection->add_subsystem_link('core_message', [], 'privacy:metadata:core_message');
+        $collection->add_external_location_link('logfiles', [
+            'userid' => 'privacy:metadata:logfiles:userid', 'records' => 'privacy:metadata:logfiles:records',
+        ], 'privacy:metadata:logfiles');
+        foreach (['webhook', 'telemetry'] as $name) {
+            $collection->add_external_location_link($name, ['numbers' => 'privacy:metadata:numbers'], "privacy:metadata:$name");
+        }
         return $collection;
     }
 

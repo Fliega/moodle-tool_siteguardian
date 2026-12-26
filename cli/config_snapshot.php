@@ -29,7 +29,7 @@ define('CLI_SCRIPT', true);
 // phpcs:ignore moodle.Files.MoodleInternal.MoodleInternalGlobalState
 $startdir = getcwd();
 require_once(__DIR__ . '/../classes/cli/early_exit.php');
-\tool_siteguardian\cli\early_exit::watch($_SERVER['argv'] ?? []);
+\tool_siteguardian\cli\early_exit::watch($_SERVER['argv'] ?? [], true);
 
 require(__DIR__ . '/../../../../config.php');
 require_once($CFG->libdir . '/clilib.php');

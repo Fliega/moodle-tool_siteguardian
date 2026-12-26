@@ -20,9 +20,13 @@ namespace tool_siteguardian\output;
 
 use tool_siteguardian\advice\finding;
 use tool_siteguardian\advice\rules;
+use tool_siteguardian\audit\exam_forecast;
 use tool_siteguardian\audit\plugin_scanner;
 use tool_siteguardian\audit\queue_monitor;
 use tool_siteguardian\audit\snapshot_store;
+use tool_siteguardian\integration\metrics;
+use tool_siteguardian\integration\telemetry;
+use tool_siteguardian\integration\webhook;
 
 /**
  * State of all areas at a glance. The colour of an area is that of its most urgent finding, so that the board, the list of steps
@@ -97,6 +101,39 @@ class board {
     private static function config(): array {
         $data = snapshot_store::metrics('config');
         return !empty($data['pinned']) ? [(string) $data['items'], $data['rights']] : [null, null];
+    }
+
+    /**
+     * Where the caches are.
+     *
+     * @return array
+     */
+    private static function caches(): array {
+        $data = snapshot_store::metrics('cache');
+        return $data ? [$data['application'], $data['locks']] : [null, null];
+    }
+
+    /**
+     * Learners in quizzes at the same time.
+     *
+     * @return array
+     */
+    private static function exams(): array {
+        $peak = exam_forecast::read()['peak'];
+        return [(string) $peak['count'], $peak['count'] ? userdate($peak['start']) : '-'];
+    }
+
+    /**
+     * Connections with other systems.
+     *
+     * @return array
+     */
+    private static function monitoring(): array {
+        $on = [
+            (bool) get_config('tool_siteguardian', 'metricsenabled') && metrics::has_token(), webhook::is_ready(),
+            telemetry::is_enabled(),
+        ];
+        return [(string) count(array_filter($on)), count($on)];
     }
 
     /**

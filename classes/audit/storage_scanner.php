@@ -55,6 +55,7 @@ class storage_scanner {
         $free = @disk_free_space($CFG->dataroot);
         return $totals + [
             'areas' => self::breakdown("component, filearea"),
+            'areabytes' => ['filedir' => $totals['physical'], 'backups' => $backups['bytes']] + self::special(),
             'types' => self::breakdown("mimetype"),
             'drafts' => $drafts,
             'recyclebin' => $bin,
@@ -127,6 +128,20 @@ class storage_scanner {
         }
         $recordset->close();
         return $rows;
+    }
+
+    /**
+     * Size of all drafts and of the recycle bins, also of what is too young for a cleanup.
+     *
+     * @return int[]
+     */
+    private static function special(): array {
+        global $DB;
+        $size = fn($where) => (int) $DB->get_field_sql("SELECT COALESCE(SUM(filesize), 0) FROM {files} WHERE $where");
+        return [
+            'draft' => $size("component = 'user' AND filearea = 'draft'"),
+            'recyclebin' => $size("component = 'tool_recyclebin'"),
+        ];
     }
 
     /**

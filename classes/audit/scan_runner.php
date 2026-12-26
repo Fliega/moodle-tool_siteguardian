@@ -35,6 +35,7 @@ class scan_runner {
         'database' => db_health::class,
         'security' => security_scanner::class,
         'tasks' => task_scanner::class,
+        'cache' => cache_scanner::class,
         'config' => \tool_siteguardian\drift\config_baseline::class,
     ];
 

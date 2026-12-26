@@ -125,6 +125,25 @@ export const init = () => {
                 reload();
             }
         },
+        'siteguardian-token': async(button) => {
+            if (button.dataset.replace && !await confirm('token_create', 'token_replace')) {
+                return;
+            }
+            const {token} = await request('manage_token', {'delete': false});
+            root.querySelector('[data-region="siteguardian-token-text"]').textContent = token;
+            root.querySelector('[data-region="siteguardian-token"]').classList.remove('d-none');
+            button.dataset.replace = '1';
+        },
+        'siteguardian-token-delete': async() => {
+            if (await confirm('token_delete', 'token_delete_confirm')) {
+                await request('manage_token', {'delete': true});
+                reload();
+            }
+        },
+        'siteguardian-webhook': async() => {
+            await request('test_webhook');
+            reload();
+        },
         'siteguardian-pin': async(button) => {
             if (await confirm('pin', 'pin_confirm')) {
                 await request('pin_config', {hash: button.dataset.hash});
@@ -132,7 +151,9 @@ export const init = () => {
             }
         },
         'siteguardian-copy': async(button) => {
-            await navigator.clipboard.writeText(button.dataset.text);
+            await navigator.clipboard.writeText(
+                button.dataset.text || root.querySelector('[data-region="siteguardian-token-text"]').textContent
+            );
             await toast('copied');
         },
     });

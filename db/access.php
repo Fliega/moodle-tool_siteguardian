@@ -49,6 +49,12 @@ $capabilities = [
         'contextlevel' => CONTEXT_SYSTEM,
         'archetypes' => [],
     ],
+    'tool/siteguardian:manageintegrations' => [
+        'riskbitmask' => RISK_CONFIG,
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'archetypes' => [],
+    ],
     'tool/siteguardian:useai' => [
         'riskbitmask' => RISK_PERSONAL,
         'captype' => 'write',

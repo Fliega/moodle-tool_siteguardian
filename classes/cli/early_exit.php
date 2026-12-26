@@ -40,9 +40,10 @@ class early_exit {
      * Watches the script if it was started in strict mode.
      *
      * @param string[] $arguments
+     * @param bool $always True for a script that has no other mode
      */
-    public static function watch(array $arguments): void {
-        if (!preg_grep('/^--(strict|fail-on-warn)(=|$)/', $arguments)) {
+    public static function watch(array $arguments, bool $always = false): void {
+        if (!$always && !preg_grep('/^--(strict|fail-on-warn)(=|$)/', $arguments)) {
             return;
         }
         register_shutdown_function(function () {

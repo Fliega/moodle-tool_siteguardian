@@ -37,31 +37,35 @@ class dashboard implements \renderable, \templatable {
     public const TABS = [
         'overview' => tab_overview::class,
         'triage' => tab_triage::class,
+        'exams' => tab_exams::class,
         'upgrade' => tab_upgrade::class,
         'storage' => tab_storage::class,
         'lifecycle' => tab_lifecycle::class,
         'security' => tab_security::class,
+        'monitoring' => tab_monitoring::class,
         'log' => tab_log::class,
     ];
 
     /** @var string[][] Tabs in each entry of the navigation, so that the first row stays short */
     private const GROUPS = [
         'overview' => ['overview'],
-        'operation' => ['triage'],
+        'operation' => ['triage', 'exams'],
         'change' => ['upgrade'],
         'cleanup' => ['storage', 'lifecycle'],
         'rights' => ['security'],
-        'history' => ['log'],
+        'connect' => ['monitoring', 'log'],
     ];
 
     /** @var string[][] Tabs that people often need next */
     private const RELATED = [
         'overview' => [],
-        'triage' => ['upgrade', 'storage'],
-        'upgrade' => ['triage', 'storage'],
+        'triage' => ['exams', 'monitoring'],
+        'exams' => ['triage', 'monitoring'],
+        'upgrade' => ['security', 'triage'],
         'storage' => ['lifecycle', 'triage'],
         'lifecycle' => ['storage', 'log'],
-        'security' => ['log'],
+        'security' => ['upgrade', 'log'],
+        'monitoring' => ['triage', 'exams'],
         'log' => ['lifecycle', 'security'],
     ];
 

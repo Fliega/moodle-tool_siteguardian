@@ -39,4 +39,19 @@ $definitions = [
         'simplekeys' => true,
         'ttl' => DAYSECS,
     ],
+    // The page for the monitoring system, so that asking every second costs nothing.
+    'metrics' => [
+        'mode' => cache_store::MODE_APPLICATION,
+        'simplekeys' => true,
+        'simpledata' => true,
+        'ttl' => 15,
+    ],
+    // Expected learners in quizzes.
+    'forecast' => [
+        'mode' => cache_store::MODE_APPLICATION,
+        'simplekeys' => true,
+        'simpledata' => true,
+        'staticacceleration' => true,
+        'ttl' => 5 * MINSECS,
+    ],
 ];
