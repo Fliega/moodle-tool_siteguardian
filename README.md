@@ -191,6 +191,10 @@ against it. These are automated tests by the author, not an audit by an outside 
 
 ## Tested with
 
+Release 1.1.0 has 257 unit tests with about 2,850 checks, among them the tests that attack the plugin. They pass on Moodle 4.5 and 5.3, each
+with MariaDB and PostgreSQL. 14 browser scenarios on both versions go through the pages and check their accessibility. Both
+also run on GitHub for every version from 4.5 to 5.3.
+
 With 1.5 million entries in the standard log, the size of the log was determined in 6 ms; a full count took 445 ms.
 Above 100,000 entries this number comes from the ids and is approximate. Finding repeated failures among 600,000 task
 log entries took 235 ms.

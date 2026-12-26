@@ -62,7 +62,7 @@ Metrics for Prometheus and messages to Slack, Microsoft Teams or an own program 
 
 ### Security
 
-The metrics address needs a token. Messages are signed and are not sent to internal addresses. The repository contains automated tests that attack the plugin, for example with stolen tokens, prepared policy files and forged archives; SECURITY.md lists them. They are tests by the author, not an audit by an outside company.
+The metrics address needs a token. Messages are signed and are not sent to internal addresses. Release 1.1.0 has 257 unit tests with about 2,850 checks, and 14 browser scenarios. Some attack the plugin, for example with stolen tokens and forged archives; SECURITY.md in the repository lists them. They are tests by the author, not an outside audit.
 
 ### Failed tasks and rights
 
@@ -92,7 +92,7 @@ AI is optional, and everything else works without it. If an administrator has se
 
 - Make a backup of the database and the files of your site before the first deletion.
 - Archived backups in Moodle's own file storage are removed when the plugin is uninstalled. They can be kept in a File system repository instead.
-- Tested on PostgreSQL and MariaDB with Moodle 4.5 to 5.3.
+- Tested on PostgreSQL and MariaDB, Moodle 4.5 to 5.3.
 - Site Guardian is made by an independent developer and is not connected to other products with a similar name.
 
 Use at your own risk.

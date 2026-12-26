@@ -137,7 +137,7 @@ final class upgrade_order_test extends \tool_siteguardian\siteguardian_testcase 
         global $CFG;
         $this->assertSame(orchestrator::STOPPED, $this->run_upgrade([], ['backup' => false]));
         $this->assertSame([], $this->commands);
-        $this->assertSame(orchestrator::STOPPED, $this->run_upgrade([], ['target' => 600]));
+        $this->assertSame(orchestrator::STOPPED, $this->run_upgrade([], ['target' => 999]));
         $this->assertSame([], $this->commands);
         // The own check of the site counts more than the word of a person.
         $CFG->tool_siteguardian_backupcheck = '/bin/false';
@@ -216,7 +216,7 @@ final class upgrade_order_test extends \tool_siteguardian\siteguardian_testcase 
         $CFG->allversionshash = \core_component::get_all_versions_hash();
         $result = verifier::check((int) $CFG->branch);
         $this->assertSame([], $result['errors']);
-        $this->assertNotEmpty(verifier::check(600)['errors']);
+        $this->assertNotEmpty(verifier::check(999)['errors']);
         $table = new \xmldb_table('tool_siteguardian_previews');
         $manager = $DB->get_manager();
         $manager->rename_table($table, 'tool_siteguardian_moved');
