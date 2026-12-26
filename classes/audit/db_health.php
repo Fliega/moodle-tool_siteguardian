@@ -30,6 +30,9 @@ class db_health {
     /** @var int Rows of the log from which a limit is recommended */
     private const LOGROWS = 5000000;
 
+    /** @var int Up to this number the rows of the log are counted, above it the number is an estimate */
+    private const COUNTROWS = 100000;
+
     /** @var int Longest recommended time for the log, in days */
     public const LOGDAYS = 365;
 
@@ -127,8 +130,11 @@ class db_health {
         global $DB;
         $table = current(array_filter($tables, fn($table) => $table['name'] === 'logstore_standard_log'));
         $rows = $table ? $table['rows'] : 0;
-        if ($rows < 100000) {
-            $rows = $DB->count_records('logstore_standard_log');
+        if ($rows < self::COUNTROWS) {
+            // The database may never have analysed the table, so a low estimate says little. The ids tell if counting is quick.
+            $range = $DB->get_record_sql('SELECT MIN(id) AS lowest, MAX(id) AS highest FROM {logstore_standard_log}');
+            $span = $range->highest ? $range->highest - $range->lowest + 1 : 0;
+            $rows = $span <= self::COUNTROWS ? $DB->count_records('logstore_standard_log') : max($rows, $span);
         }
         $lifetime = (int) get_config('logstore_standard', 'loglifetime');
         return [

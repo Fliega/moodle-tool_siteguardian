@@ -126,8 +126,9 @@ class task_scanner {
             // Class names are stored with and without the leading backslash, depending on the table.
             [$in, $params] = $DB->get_in_or_equal([...$chunk, ...array_map(fn($class) => '\\' . $class, $chunk)]);
             $success += $DB->get_records_sql_menu(
-                "SELECT classname, MAX(timestart) FROM {task_log} WHERE result = 0 AND classname $in GROUP BY classname",
-                $params
+                "SELECT classname, MAX(timestart) FROM {task_log} WHERE timestart > ? AND result = 0 AND classname $in
+               GROUP BY classname",
+                [min(array_column($clusters, 'last')), ...$params]
             );
             $waiting += $DB->get_records_sql_menu(
                 "SELECT classname, COUNT(id) FROM {task_adhoc} WHERE (faildelay > 0 OR attemptsavailable = 0) AND classname $in
