@@ -90,6 +90,16 @@ class board {
     }
 
     /**
+     * Changes since the configuration was approved.
+     *
+     * @return array
+     */
+    private static function config(): array {
+        $data = snapshot_store::metrics('config');
+        return !empty($data['pinned']) ? [(string) $data['items'], $data['rights']] : [null, null];
+    }
+
+    /**
      * Failed and waiting tasks.
      *
      * @return array

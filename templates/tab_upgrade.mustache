@@ -89,6 +89,15 @@
             "logadvice": "",
             "logurl": "#"
         },
+        "config": {
+            "pinned": "",
+            "hash": "abc",
+            "canread": true,
+            "hasitems": false,
+            "items": [],
+            "exporturl": "#",
+            "otherurl": "#"
+        },
         "canmanage": true
     }
 }}
@@ -152,6 +161,21 @@
     <a class="btn btn-secondary" href="{{exportplugins}}">{{#str}}exportplugins, tool_siteguardian{{/str}}</a>
     <a class="btn btn-secondary" href="{{exportprivacy}}">{{#str}}exportprivacy, tool_siteguardian{{/str}}</a>
 </section>
+{{#config}}
+<section class="siteguardian-panel" aria-labelledby="siteguardian-config">
+    <div class="siteguardian-panel-head">
+        <h3 id="siteguardian-config">{{#str}}configchanges, tool_siteguardian{{/str}}</h3>
+        {{#canread}}{{#canmanage}}<button type="button" class="btn btn-secondary" data-action="siteguardian-pin" data-hash="{{hash}}">{{#str}}pin, tool_siteguardian{{/str}}</button>{{/canmanage}}{{/canread}}
+    </div>
+    <p class="siteguardian-note">
+        {{#pinned}}{{#str}}pinned, tool_siteguardian, {{pinned}}{{/str}}{{/pinned}}
+        {{^pinned}}{{#str}}notpinned, tool_siteguardian{{/str}}{{/pinned}}
+        <a href="{{otherurl}}">{{#str}}configrights, tool_siteguardian{{/str}}</a>
+    </p>
+    {{> tool_siteguardian/config_changes}}
+    {{#exporturl}}<a class="btn btn-secondary" href="{{exporturl}}">{{#str}}exportconfig, tool_siteguardian{{/str}}</a>{{/exporturl}}
+</section>
+{{/config}}
 {{#database}}
 <section class="siteguardian-panel" aria-labelledby="siteguardian-database">
     <h3 id="siteguardian-database">{{#str}}database, tool_siteguardian{{/str}}</h3>

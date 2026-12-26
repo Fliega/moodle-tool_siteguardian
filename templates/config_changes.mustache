@@ -1,0 +1,64 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_siteguardian/config_changes
+
+    Differences between the approved and the present configuration.
+
+    Example context (json):
+    {
+        "pinned": "1 Dec 2026",
+        "hash": "abc",
+        "canread": true,
+        "hasitems": true,
+        "items": [
+            {
+                "section": "Settings of Moodle",
+                "name": "forcelogin",
+                "change": "Changed",
+                "old": "1",
+                "new": "0",
+                "important": true
+            }
+        ],
+        "more": "",
+        "exporturl": "#",
+        "otherurl": "#"
+    }
+}}
+{{#hasitems}}
+<div class="siteguardian-scroll">
+    <table class="table siteguardian-table">
+        <caption class="visually-hidden">{{#str}}configchanges, tool_siteguardian{{/str}}</caption>
+        <thead><tr>
+            <th scope="col">{{#str}}column_setting, tool_siteguardian{{/str}}</th><th scope="col">{{#str}}column_change, tool_siteguardian{{/str}}</th>
+            {{#canread}}<th scope="col">{{#str}}column_old, tool_siteguardian{{/str}}</th><th scope="col">{{#str}}column_new, tool_siteguardian{{/str}}</th>{{/canread}}
+        </tr></thead>
+        <tbody>
+            {{#items}}
+            <tr>
+                <td class="siteguardian-wrap">{{name}}<br><span class="siteguardian-note">{{section}}</span></td>
+                <td>{{change}} {{#important}}<span class="siteguardian-badge siteguardian-level-danger">{{#str}}important, tool_siteguardian{{/str}}</span>{{/important}}</td>
+                {{#canread}}<td class="siteguardian-wrap">{{old}}</td><td class="siteguardian-wrap">{{new}}</td>{{/canread}}
+            </tr>
+            {{/items}}
+        </tbody>
+    </table>
+</div>
+<p class="siteguardian-note">{{more}}</p>
+{{/hasitems}}
+{{^hasitems}}{{#pinned}}<p class="siteguardian-empty">{{#str}}confignochanges, tool_siteguardian{{/str}}</p>{{/pinned}}{{/hasitems}}

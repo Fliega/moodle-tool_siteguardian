@@ -60,6 +60,7 @@ class tab_security extends tab {
                 ? get_string('morerows', 'tool_siteguardian', self::ROWS) : '',
             'openroles' => $open,
             'hasopen' => (bool) $open,
+            'config' => self::config_changes(true),
             'adminsurl' => self::link('/admin/roles/admins.php'),
         ];
     }

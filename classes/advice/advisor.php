@@ -72,6 +72,7 @@ class advisor {
             ...self::storage($sections['storage'] ?? [], $maxmissing),
             ...self::security($sections['security'] ?? []),
             ...self::tasks($sections['tasks'] ?? []),
+            ...self::config($sections['config'] ?? []),
         ];
     }
 
@@ -166,6 +167,28 @@ class advisor {
     }
 
     /**
+     * Changes of the configuration since it was approved.
+     *
+     * @param array $report
+     * @return finding[]
+     */
+    private static function config(array $report): array {
+        if (empty($report['items'])) {
+            return [];
+        }
+        $findings = [];
+        $settings = $report['items'] - $report['rights'];
+        if ($report['rights']) {
+            $level = $report['important'] ? finding::ERROR : finding::WARNING;
+            $findings[] = new finding('rights_drift', $level, ['count' => $report['rights']]);
+        }
+        if ($settings) {
+            $findings[] = new finding('config_drift', finding::WARNING, ['count' => $settings]);
+        }
+        return $findings;
+    }
+
+    /**
      * Findings about tasks.
      *
      * @param array $report
@@ -216,6 +239,9 @@ class advisor {
         }
         if ($sections['security'] && !$sections['security']['baseline']) {
             $findings[] = new finding('not_reviewed', finding::NOTICE, ['count' => $sections['security']['assignments']]);
+        }
+        if ($sections['config'] && !$sections['config']['pinned']) {
+            $findings[] = new finding('config_open', finding::NOTICE);
         }
         $latest = snapshot_store::latest('storage');
         if ($latest && $latest['timecreated'] < time() - 3 * DAYSECS) {

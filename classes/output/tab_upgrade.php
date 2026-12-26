@@ -67,6 +67,7 @@ class tab_upgrade extends tab {
             'exportplugins' => self::link('/admin/tool/siteguardian/export.php', ['report' => 'plugins', 'sesskey' => sesskey()]),
             'exportprivacy' => self::link('/admin/tool/siteguardian/export.php', ['report' => 'privacy', 'sesskey' => sesskey()]),
             'database' => self::database(),
+            'config' => self::config_changes(false),
         ];
     }
 

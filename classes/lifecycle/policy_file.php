@@ -39,7 +39,7 @@ class policy_file {
     private const VERSION = 1;
 
     /** @var int Largest file in bytes */
-    private const MAXBYTES = 1024 * 1024;
+    public const MAXBYTES = 1024 * 1024;
 
     /** @var int Most policies in one file */
     private const MAXPOLICIES = 500;

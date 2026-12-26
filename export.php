@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Downloads a report as CSV.
+ * Downloads a report as CSV, or the configuration as JSON.
  *
  * @package    tool_siteguardian
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
@@ -31,4 +31,11 @@ require_login(null, false);
 require_sesskey();
 require_capability('tool/siteguardian:view', \core\context\system::instance());
 
+if ($report === 'config') {
+    // Settings are for administrators only. Secrets are replaced before they get here.
+    require_capability('moodle/site:config', \core\context\system::instance());
+    $state = \tool_siteguardian\drift\config_state::capture();
+    send_file(\tool_siteguardian\cli\gate::json($state) . "\n", 'config-baseline.json', 0, 0, true, true, 'application/json');
+    die;
+}
 \tool_siteguardian\output\csv_report::download($report);

@@ -37,6 +37,7 @@ require(__DIR__ . '/../../../../config.php');
 require_once($CFG->libdir . '/clilib.php');
 
 use tool_siteguardian\cli\early_exit;
+use tool_siteguardian\cli\files;
 use tool_siteguardian\cli\gate;
 use tool_siteguardian\lifecycle\policy_file;
 use tool_siteguardian\lifecycle\policy_importer;
@@ -91,17 +92,8 @@ try {
         early_exit::finish(0);
     }
 
-    $path = (string) $options['import'];
-    if ($path === '-') {
-        $path = 'php://stdin';
-    } else if (!str_starts_with($path, '/') && !preg_match('~^[a-z]:[\\\\/]~i', $path)) {
-        $path = $startdir . '/' . $path;
-    }
-    if ($path !== 'php://stdin' && !is_file($path)) {
-        cli_error('There is no such file: ' . $path, early_exit::BROKEN);
-    }
-    // One byte more than allowed is enough to see that the file is too large.
-    $importer = new policy_importer(policy_file::read((string) file_get_contents($path, false, null, 0, 1024 * 1024 + 1)));
+    $text = files::read((string) $options['import'], $startdir, policy_file::MAXBYTES);
+    $importer = new policy_importer(policy_file::read($text));
     $userid = 0;
     if ($options['activate']) {
         $user = \core_user::get_user_by_username((string) $options['user'], '*', null, MUST_EXIST);

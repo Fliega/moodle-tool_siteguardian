@@ -125,6 +125,12 @@ export const init = () => {
                 reload();
             }
         },
+        'siteguardian-pin': async(button) => {
+            if (await confirm('pin', 'pin_confirm')) {
+                await request('pin_config', {hash: button.dataset.hash});
+                reload();
+            }
+        },
         'siteguardian-copy': async(button) => {
             await navigator.clipboard.writeText(button.dataset.text);
             await toast('copied');
