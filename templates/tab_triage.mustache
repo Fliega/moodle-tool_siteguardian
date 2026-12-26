@@ -21,6 +21,13 @@
 
     Example context (json):
     {
+        "queue": {
+            "depth": 3,
+            "oldest": "2 mins",
+            "stale": 0,
+            "scheduledurl": "#",
+            "adhocurl": "#"
+        },
         "days": 7,
         "hasclusters": true,
         "clusters": [
@@ -46,6 +53,19 @@
         "canexecute": true
     }
 }}
+{{#queue}}
+<section class="siteguardian-panel" aria-labelledby="siteguardian-queue">
+    <h3 id="siteguardian-queue">{{#str}}queue, tool_siteguardian{{/str}}</h3>
+    <p class="siteguardian-note">{{#str}}queue_desc, tool_siteguardian{{/str}}</p>
+    <dl class="siteguardian-facts">
+        <div><dt>{{#str}}queue_depth, tool_siteguardian{{/str}}</dt><dd>{{depth}}</dd></div>
+        <div><dt>{{#str}}queue_oldest, tool_siteguardian{{/str}}</dt><dd>{{oldest}}</dd></div>
+        <div><dt>{{#str}}queue_stale, tool_siteguardian{{/str}}</dt><dd>{{stale}}</dd></div>
+    </dl>
+    {{#adhocurl}}<a class="btn btn-secondary" href="{{adhocurl}}">{{#str}}queue_adhoc, tool_siteguardian{{/str}}</a>{{/adhocurl}}
+    {{#scheduledurl}}<a class="btn btn-secondary" href="{{scheduledurl}}">{{#str}}queue_scheduled, tool_siteguardian{{/str}}</a>{{/scheduledurl}}
+</section>
+{{/queue}}
 <div class="{{#useai}}siteguardian-split{{/useai}}" data-region="siteguardian-triage" data-policyaccepted="{{#policyaccepted}}1{{/policyaccepted}}">
     <section class="siteguardian-panel" aria-labelledby="siteguardian-clusters" data-region="siteguardian-filter">
         <h3 id="siteguardian-clusters">{{#str}}failedtasks, tool_siteguardian{{/str}}</h3>

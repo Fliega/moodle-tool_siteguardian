@@ -36,7 +36,8 @@ $ADMIN->add('server', new admin_externalpage(
 if ($hassiteconfig) {
     $settings = new admin_settingpage('tool_siteguardian_settings', new lang_string('settings', 'tool_siteguardian'));
     if ($ADMIN->fulltree) {
-        $number = function (string $name, int $default, int $min, int $max) use ($settings) {
+        $number = function (string $name) use ($settings) {
+            [$default, $min, $max] = \tool_siteguardian\config::limits($name);
             $settings->add(new \tool_siteguardian\admin_setting_number(
                 'tool_siteguardian/' . $name,
                 new lang_string('setting_' . $name, 'tool_siteguardian'),
@@ -55,16 +56,16 @@ if ($hassiteconfig) {
         };
 
         $heading('storage');
-        $number('draftdays', 7, 4, 3650);
-        $number('largefilemb', 250, 1, 102400);
-        $number('scanlimit', 50000, 100, 10000000);
-        $number('batchsize', 500, 1, 5000);
-        $number('storagewarning', 20, 1, 100);
+        $number('draftdays');
+        $number('largefilemb');
+        $number('scanlimit');
+        $number('batchsize');
+        $number('storagewarning');
 
         $heading('lifecycle');
-        $number('inactivedays', 548, 30, 7300);
-        $number('recentdays', 30, 30, 3650);
-        $number('shelldays', 90, 30, 7300);
+        $number('inactivedays');
+        $number('recentdays');
+        $number('shelldays');
         $settings->add(new admin_setting_configtextarea(
             'tool_siteguardian/shellnames',
             new lang_string('setting_shellnames', 'tool_siteguardian'),
@@ -72,7 +73,7 @@ if ($hassiteconfig) {
             "copy\nsandbox\ntest course",
             PARAM_TEXT
         ));
-        $number('coursesperrun', 20, 1, 1000);
+        $number('coursesperrun');
         $settings->add(new admin_setting_configselect(
             'tool_siteguardian/archivetarget',
             new lang_string('setting_archivetarget', 'tool_siteguardian'),
@@ -80,10 +81,16 @@ if ($hassiteconfig) {
             '',
             \tool_siteguardian\lifecycle\archive_exporter::targets()
         ));
-        $number('archivedays', 0, 0, 7300);
+        $number('archivedays');
 
         $heading('security');
-        $number('dormantdays', 90, 30, 3650);
+        $settings->add(new admin_setting_configtextarea(...[
+            'tool_siteguardian/productionurl',
+            new lang_string('setting_productionurl', 'tool_siteguardian'),
+            new lang_string('setting_productionurl_desc', 'tool_siteguardian'),
+            $CFG->wwwroot, PARAM_RAW_TRIMMED, 60, 3,
+        ]));
+        $number('dormantdays');
         $settings->add(new admin_setting_configcheckbox(
             'tool_siteguardian/rolealerts',
             new lang_string('setting_rolealerts', 'tool_siteguardian'),
@@ -92,13 +99,54 @@ if ($hassiteconfig) {
         ));
 
         $heading('triage');
-        $number('taskdays', 7, 1, 90);
+        $number('taskdays');
+        $number('alertqueueage');
+        $number('alertqueuedepth');
         $settings->add(new admin_setting_configcheckbox(
             'tool_siteguardian/enableai',
             new lang_string('setting_enableai', 'tool_siteguardian'),
             new lang_string('setting_enableai_desc', 'tool_siteguardian'),
             1
         ));
+
+        $heading('exams');
+        $number('alertexam');
+        $number('examhours');
+
+        $select = function (string $name, string $default, array $values) use ($settings) {
+            $settings->add(new admin_setting_configselect(
+                'tool_siteguardian/' . $name,
+                new lang_string('setting_' . $name, 'tool_siteguardian'),
+                new lang_string('setting_' . $name . '_desc', 'tool_siteguardian'),
+                $default,
+                array_combine($values, array_map(
+                    fn($value) => new lang_string('setting_' . $name . '_' . $value, 'tool_siteguardian'),
+                    $values
+                ))
+            ));
+        };
+        $texts = fn(string $name) => [
+            'tool_siteguardian/' . $name,
+            new lang_string('setting_' . $name, 'tool_siteguardian'),
+            new lang_string('setting_' . $name . '_desc', 'tool_siteguardian'),
+        ];
+        $heading('upgrade');
+        $select('cachenodes', 'auto', ['auto', 'one', 'many']);
+        $number('logarchivemonths');
+        $number('logkeepmonths');
+
+        $heading('monitoring');
+        $settings->add(new admin_setting_configcheckbox(...$texts('metricsenabled'), ...[0]));
+        $settings->add(new \tool_siteguardian\admin_setting_addresses(...$texts('metricsips'), ...['']));
+        $settings->add(new \tool_siteguardian\admin_setting_secret_https(...$texts('webhookurl')));
+        $select('webhookformat', 'json', \tool_siteguardian\integration\webhook::FORMATS);
+        $settings->add(new admin_setting_encryptedpassword(...$texts('webhooksecret')));
+        $select('alertlevel', 'warning', ['warning', 'error']);
+        $number('alertrepeat');
+        $settings->add(new admin_setting_configcheckbox(...$texts('saas_enabled'), ...[0]));
+        $settings->add(new \tool_siteguardian\admin_setting_https(...$texts('saas_endpoint_url'), ...['', PARAM_URL]));
+        $settings->add(new \tool_siteguardian\admin_setting_host_token(...$texts('saas_api_token')));
+        $settings->add(new admin_setting_configtext(...$texts('saas_instance_label'), ...['', PARAM_ALPHANUMEXT]));
     }
     $ADMIN->add('server', $settings);
 }

@@ -36,9 +36,9 @@ class behat_tool_siteguardian extends behat_base {
      */
     protected function resolve_page_url(string $page): \moodle_url {
         $tabs = [
-            'files' => 'storage', 'courses' => 'lifecycle', 'upgrade' => 'upgrade',
-            'failed tasks' => 'triage', 'rights' => 'security',
-            'log' => 'log',
+            'overview' => 'overview', 'files' => 'storage', 'courses' => 'lifecycle', 'upgrade' => 'upgrade',
+            'tasks' => 'triage', 'rights' => 'security',
+            'log' => 'log', 'exams' => 'exams', 'monitoring' => 'monitoring',
         ];
         $tab = $tabs[strtolower($page)] ?? throw new \Exception("Unknown page: {$page}");
         return new \moodle_url('/admin/tool/siteguardian/index.php', ['tab' => $tab]);

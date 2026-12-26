@@ -97,7 +97,7 @@ final class external_test extends \tool_siteguardian\siteguardian_testcase {
             'delete_policy' => ['delete_policy', ['policyid' => 1], 'managepolicies'],
             'add_presets' => ['add_presets', [], 'managepolicies'],
             'manage_course' => ['manage_course', ['courseid' => 1, 'operation' => 'exempt'], 'managepolicies'],
-            'accept_baseline' => ['accept_baseline', [], 'managepolicies'],
+            'accept_baseline' => ['accept_baseline', ['hash' => 'x'], 'managepolicies'],
             'notify_owner' => ['notify_owner', ['fileid' => 1], 'executecleanup'],
         ];
     }
@@ -165,6 +165,10 @@ final class external_test extends \tool_siteguardian\siteguardian_testcase {
         $this->assertEquals(0, $DB->get_field('tool_siteguardian_courses', 'exempt', ['courseid' => $course->id]));
         \tool_siteguardian\lifecycle\deletion::announce($course->id, 0, 2);
         $this->assertSame('none', $manage('cancel')['stage']);
+        // A course that somebody else has hidden stays hidden.
+        $DB->set_field('course', 'visible', 0, ['id' => $course->id]);
+        $this->assertSame('invalidparameter', $manage('restore')['error']);
+        $DB->set_field('course', 'visible', 1, ['id' => $course->id]);
         \tool_siteguardian\lifecycle\course_archiver::archive($course->id, 0);
         $this->assertSame('none', $manage('restore')['stage']);
         $this->assertSame('invalidparameter', $manage('delete')['error']);
@@ -208,7 +212,54 @@ final class external_test extends \tool_siteguardian\siteguardian_testcase {
         $this->assertSame('error_gone', $this->call('retry_task', ['key' => 'abc'])['error']);
         $this->assertSame('error_noai', $this->call('triage_task_log', ['key' => $key])['error']);
         $this->assertGreaterThan(0, $this->call('run_scan', ['section' => 'all'])['timecreated']);
-        $this->assertGreaterThan(0, $this->call('accept_baseline')['timecreated']);
+        $this->assertGreaterThan(0, $this->call('accept_baseline', [
+            'hash' => \tool_siteguardian\audit\security_scanner::mark(),
+        ])['timecreated']);
         $this->assertGreaterThan(0, \tool_siteguardian\audit\security_scanner::reviewed());
+    }
+
+    /**
+     * Rights that came after the list was opened are not accepted, and administrators hear of new rights before they are.
+     */
+    public function test_accept_only_what_was_seen(): void {
+        global $DB;
+        \tool_siteguardian\audit\security_scanner::accept();
+        $mark = \tool_siteguardian\audit\security_scanner::mark();
+        $user = $this->getDataGenerator()->create_user();
+        $roleid = $DB->get_field('role', 'id', ['shortname' => 'manager']);
+        role_assign($roleid, $user->id, \core\context\system::instance());
+        $this->assertSame('error_token', $this->call('accept_baseline', ['hash' => $mark])['error']);
+        $this->assertCount(1, \tool_siteguardian\audit\security_scanner::drift());
+
+        $this->preventResetByRollback();
+        $sink = $this->redirectMessages();
+        $this->call('accept_baseline', ['hash' => \tool_siteguardian\audit\security_scanner::mark()]);
+        $this->assertCount(1, $sink->get_messages());
+        $this->assertSame([], \tool_siteguardian\audit\security_scanner::drift());
+        $this->assertTrue($DB->record_exists('tool_siteguardian_auditlog', ['actiontype' => 'accept_baseline', 'itemcount' => 1]));
+    }
+
+    /**
+     * People who may only look cannot start scans again and again, and old results do not pile up.
+     */
+    public function test_scans_are_limited(): void {
+        global $DB;
+        $user = $this->getDataGenerator()->create_user();
+        $roleid = $this->getDataGenerator()->create_role();
+        assign_capability('tool/siteguardian:view', CAP_ALLOW, $roleid, SYSCONTEXTID);
+        role_assign($roleid, $user->id, SYSCONTEXTID);
+        \tool_siteguardian\audit\scan_runner::run('tasks');
+        $table = \tool_siteguardian\audit\snapshot_store::TABLE;
+        $DB->set_field($table, 'timecreated', time() - 600);
+        \cache::make('tool_siteguardian', 'snapshots')->purge();
+        $this->setUser($user);
+        $this->call('run_scan', ['section' => 'tasks', 'force' => true]);
+        $this->assertSame(1, $DB->count_records($table));
+        $this->setAdminUser();
+        $this->call('run_scan', ['section' => 'tasks']);
+        $this->assertSame(2, $DB->count_records($table));
+        $DB->set_field($table, 'timecreated', time() - 3 * DAYSECS);
+        \tool_siteguardian\audit\snapshot_store::prune();
+        $this->assertSame(1, $DB->count_records($table));
     }
 }

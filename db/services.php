@@ -54,6 +54,27 @@ $functions = [
         'ajax' => true,
         'capabilities' => 'tool/siteguardian:executecleanup',
     ],
+    'tool_siteguardian_manage_token' => [
+        'classname' => \tool_siteguardian\external\manage_token::class,
+        'description' => 'Creates or deletes the token for monitoring',
+        'type' => 'write',
+        'ajax' => true,
+        'capabilities' => 'tool/siteguardian:manageintegrations',
+    ],
+    'tool_siteguardian_test_webhook' => [
+        'classname' => \tool_siteguardian\external\test_webhook::class,
+        'description' => 'Sends a test message',
+        'type' => 'write',
+        'ajax' => true,
+        'capabilities' => 'tool/siteguardian:manageintegrations',
+    ],
+    'tool_siteguardian_pin_config' => [
+        'classname' => \tool_siteguardian\external\pin_config::class,
+        'description' => 'Approves the present configuration',
+        'type' => 'write',
+        'ajax' => true,
+        'capabilities' => 'tool/siteguardian:managepolicies, moodle/site:config',
+    ],
     'tool_siteguardian_set_policy_state' => [
         'classname' => \tool_siteguardian\external\set_policy_state::class,
         'description' => 'Switches a policy on after its preview, or off',

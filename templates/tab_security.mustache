@@ -74,9 +74,17 @@
             }
         ],
         "count": 1,
+        "mark": "a1b2",
         "more": "",
         "hasopen": false,
         "openroles": [],
+        "config": {
+            "pinned": "",
+            "canread": true,
+            "hasitems": false,
+            "items": [],
+            "otherurl": "#"
+        },
         "canexecute": true,
         "canmanage": true
     }
@@ -90,7 +98,7 @@
 <section class="siteguardian-panel" aria-labelledby="siteguardian-drift">
     <div class="siteguardian-panel-head">
         <h3 id="siteguardian-drift">{{#str}}security_drift, tool_siteguardian{{/str}}</h3>
-        {{#canmanage}}<button type="button" class="btn btn-secondary" data-action="siteguardian-accept">{{#str}}accept, tool_siteguardian{{/str}}</button>{{/canmanage}}
+        {{#canmanage}}<button type="button" class="btn btn-secondary" data-action="siteguardian-accept" data-hash="{{mark}}">{{#str}}accept, tool_siteguardian{{/str}}</button>{{/canmanage}}
     </div>
     <p class="siteguardian-note">
         {{#reviewed}}{{#str}}reviewed, tool_siteguardian, {{reviewed}}{{/str}}{{/reviewed}}
@@ -160,6 +168,17 @@
     {{#canexecute}}<button type="button" class="btn btn-secondary" data-action="siteguardian-preview" data-cleanup="role_revocation" data-choice="1" data-title="{{#str}}action_role_revocation, tool_siteguardian{{/str}}" disabled>{{#str}}revokeselected, tool_siteguardian{{/str}}</button>{{/canexecute}}
     {{/hasdormant}}
 </section>
+{{#config}}
+<section class="siteguardian-panel" aria-labelledby="siteguardian-matrix">
+    <h3 id="siteguardian-matrix">{{#str}}matrix, tool_siteguardian{{/str}}</h3>
+    <p class="siteguardian-note">
+        {{#str}}matrix_desc, tool_siteguardian{{/str}}
+        {{^pinned}}{{#str}}notpinned, tool_siteguardian{{/str}}{{/pinned}}
+        <a href="{{otherurl}}">{{#str}}configother, tool_siteguardian{{/str}}</a>
+    </p>
+    {{> tool_siteguardian/config_changes}}
+</section>
+{{/config}}
 <section class="siteguardian-panel" aria-labelledby="siteguardian-allroles" data-region="siteguardian-filter">
     <h3 id="siteguardian-allroles">{{#str}}security_all, tool_siteguardian{{/str}} ({{count}})</h3>
     <label for="siteguardian-rolesearch" class="visually-hidden">{{#str}}search{{/str}}</label>

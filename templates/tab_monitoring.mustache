@@ -1,0 +1,92 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_siteguardian/tab_monitoring
+
+    Tab about monitoring, messages, pipelines and the summary for a fleet.
+
+    Example context (json):
+    {
+        "canconnect": true,
+        "settingsurl": "#",
+        "metricson": true,
+        "metricsenabled": true,
+        "hastoken": true,
+        "metricsurl": "https://example.com/metrics.php",
+        "scrape": "- job_name: moodle",
+        "webhook": true,
+        "delivery": {"ok": true, "time": "1 Dec", "text": "Delivered"},
+        "commands": [{"name": "Before an upgrade", "command": "php upgrade_check.php"}],
+        "telemetry": false,
+        "payload": "{}",
+        "sent": "",
+        "sentresult": null
+    }
+}}
+{{#settingsurl}}<p><a href="{{settingsurl}}">{{#str}}monitoring_settings, tool_siteguardian{{/str}}</a></p>{{/settingsurl}}
+<section class="siteguardian-panel" aria-labelledby="siteguardian-metrics">
+    <h3 id="siteguardian-metrics">{{#str}}metrics, tool_siteguardian{{/str}} {{#metricson}}<span class="siteguardian-badge siteguardian-level-success">{{#str}}state_on, tool_siteguardian{{/str}}</span>{{/metricson}}{{^metricson}}<span class="siteguardian-badge siteguardian-level-none">{{#str}}state_off, tool_siteguardian{{/str}}</span>{{/metricson}}</h3>
+    <p class="siteguardian-note">{{#str}}metrics_desc, tool_siteguardian{{/str}}</p>
+    {{^metricsenabled}}<p>{{#str}}metrics_off, tool_siteguardian{{/str}}</p>{{/metricsenabled}}
+    {{#metricsenabled}}{{^hastoken}}<p>{{#str}}metrics_notoken, tool_siteguardian{{/str}}</p>{{/hastoken}}{{/metricsenabled}}
+    <p class="siteguardian-wrap"><code>{{metricsurl}}</code></p>
+    {{#canconnect}}
+    <p>
+        <button type="button" class="btn btn-secondary" data-action="siteguardian-token" data-replace="{{#hastoken}}1{{/hastoken}}">{{#str}}token_create, tool_siteguardian{{/str}}</button>
+        {{#hastoken}}<button type="button" class="btn btn-secondary" data-action="siteguardian-token-delete">{{#str}}token_delete, tool_siteguardian{{/str}}</button>{{/hastoken}}
+    </p>
+    <div class="alert alert-info d-none" data-region="siteguardian-token" role="status">
+        <p>{{#str}}token_once, tool_siteguardian{{/str}}</p>
+        <p class="siteguardian-wrap"><code data-region="siteguardian-token-text"></code></p>
+        <button type="button" class="btn btn-secondary" data-action="siteguardian-copy">{{#str}}copy, tool_siteguardian{{/str}}</button>
+    </div>
+    {{/canconnect}}
+    <details>
+        <summary>{{#str}}metrics_scrape, tool_siteguardian{{/str}}</summary>
+        <pre class="siteguardian-code">{{scrape}}</pre>
+        <button type="button" class="btn btn-secondary" data-action="siteguardian-copy" data-text="{{scrape}}">{{#str}}copy, tool_siteguardian{{/str}}</button>
+    </details>
+</section>
+<section class="siteguardian-panel" aria-labelledby="siteguardian-webhook">
+    <h3 id="siteguardian-webhook">{{#str}}webhook, tool_siteguardian{{/str}} {{#webhook}}<span class="siteguardian-badge siteguardian-level-success">{{#str}}state_on, tool_siteguardian{{/str}}</span>{{/webhook}}{{^webhook}}<span class="siteguardian-badge siteguardian-level-none">{{#str}}state_off, tool_siteguardian{{/str}}</span>{{/webhook}}</h3>
+    <p class="siteguardian-note">{{#str}}webhook_desc, tool_siteguardian{{/str}}</p>
+    {{#delivery}}<p><span class="siteguardian-badge siteguardian-level-{{#ok}}success{{/ok}}{{^ok}}danger{{/ok}}">{{text}}</span> <span class="siteguardian-note">{{time}}</span></p>{{/delivery}}
+    {{^webhook}}<p>{{#str}}send_noaddress, tool_siteguardian{{/str}}</p>{{/webhook}}
+    {{#webhook}}{{#canconnect}}<button type="button" class="btn btn-secondary" data-action="siteguardian-webhook">{{#str}}webhook_test, tool_siteguardian{{/str}}</button>{{/canconnect}}{{/webhook}}
+</section>
+<section class="siteguardian-panel" aria-labelledby="siteguardian-pipeline">
+    <h3 id="siteguardian-pipeline">{{#str}}pipeline, tool_siteguardian{{/str}}</h3>
+    <p class="siteguardian-note">{{#str}}pipeline_desc, tool_siteguardian{{/str}}</p>
+    {{#commands}}
+    <h4>{{name}}</h4>
+    <div class="siteguardian-command">
+        <code class="siteguardian-wrap">{{command}}</code>
+        <button type="button" class="btn btn-secondary btn-sm" data-action="siteguardian-copy" data-text="{{command}}" aria-label="{{#str}}copy, tool_siteguardian{{/str}}: {{name}}">{{#str}}copy, tool_siteguardian{{/str}}</button>
+    </div>
+    {{/commands}}
+</section>
+{{#canconnect}}
+<section class="siteguardian-panel" aria-labelledby="siteguardian-telemetry">
+    <h3 id="siteguardian-telemetry">{{#str}}telemetry, tool_siteguardian{{/str}} {{#telemetry}}<span class="siteguardian-badge siteguardian-level-success">{{#str}}state_on, tool_siteguardian{{/str}}</span>{{/telemetry}}{{^telemetry}}<span class="siteguardian-badge siteguardian-level-none">{{#str}}state_off, tool_siteguardian{{/str}}</span>{{/telemetry}}</h3>
+    <p class="siteguardian-note">{{#str}}telemetry_desc, tool_siteguardian{{/str}}</p>
+    {{#sentresult}}<p><span class="siteguardian-badge siteguardian-level-{{#ok}}success{{/ok}}{{^ok}}danger{{/ok}}">{{text}}</span> <span class="siteguardian-note">{{time}}</span></p>{{/sentresult}}
+    {{#sent}}
+    <details><summary>{{#str}}telemetry_sent, tool_siteguardian{{/str}}</summary><pre class="siteguardian-code">{{sent}}</pre></details>
+    {{/sent}}
+    <details><summary>{{#str}}telemetry_preview, tool_siteguardian{{/str}}</summary><pre class="siteguardian-code">{{payload}}</pre></details>
+</section>
+{{/canconnect}}

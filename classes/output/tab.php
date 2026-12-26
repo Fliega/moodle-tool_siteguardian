@@ -18,6 +18,11 @@ declare(strict_types=1);
 
 namespace tool_siteguardian\output;
 
+use tool_siteguardian\advice\rules;
+use tool_siteguardian\drift\config_baseline;
+use tool_siteguardian\drift\config_diff;
+use tool_siteguardian\drift\config_state;
+
 /**
  * Common part of the tabs.
  *
@@ -87,5 +92,39 @@ abstract class tab implements \renderable, \templatable {
             'id' => $record->roleid, 'name' => $record->rolename, 'shortname' => $record->shortname,
             'archetype' => $record->archetype,
         ], $context), ENT_QUOTES);
+    }
+
+    /**
+     * Differences between the approved and the present configuration. Only people who may change settings see their values.
+     *
+     * @param bool $rights Whether to show the part about roles, services and logins, or the rest
+     * @return array
+     */
+    protected static function config_changes(bool $rights): array {
+        $canread = has_capability('moodle/site:config', \core\context\system::instance());
+        $pinned = config_baseline::pinned();
+        $state = config_state::capture();
+        $items = array_filter(
+            config_baseline::items($state) ?? [],
+            fn($item) => config_diff::is_right($item) === $rights
+        );
+        return [
+            'pinned' => $pinned ? self::date($pinned['timecreated']) : '',
+            'hash' => $canread ? config_state::hash($state) : '',
+            'canread' => $canread,
+            'items' => array_map(fn($item) => [
+                'section' => get_string('config_' . $item->section, 'tool_siteguardian'),
+                'name' => $item->key === '*' ? get_string('config_hashonly', 'tool_siteguardian') : $item->key,
+                'change' => get_string('change_' . $item->change, 'tool_siteguardian'),
+                'old' => $canread ? shorten_text((string) $item->old, 200, true) : '',
+                'new' => $canread ? shorten_text((string) $item->new, 200, true) : '',
+                'important' => $item->important,
+            ], array_slice(array_values($items), 0, self::ROWS)),
+            'hasitems' => (bool) $items,
+            'more' => count($items) > self::ROWS ? get_string('morerows', 'tool_siteguardian', self::ROWS) : '',
+            'exporturl' => $canread
+                ? self::link('/admin/tool/siteguardian/export.php', ['report' => 'config', 'sesskey' => sesskey()]) : '',
+            'otherurl' => rules::url($rights ? 'config_drift' : 'rights_drift')->out(false),
+        ];
     }
 }

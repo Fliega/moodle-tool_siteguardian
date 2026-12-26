@@ -128,7 +128,9 @@ class tab_storage extends tab {
             $last = (int) ($told[$file->id] ?? 0);
             $rows[] = [
                 'id' => (int) $file->id,
-                'name' => $file->filename,
+                // The name of such a file can reveal who has handed it in.
+                'name' => $file->component === 'assignsubmission_file'
+                    ? get_string('message_submission', 'tool_siteguardian') : $file->filename,
                 'size' => display_size((int) $file->filesize),
                 'type' => $file->component,
                 'course' => self::plain($file->fullname),

@@ -133,7 +133,7 @@ final class dashboard_test extends \tool_siteguardian\siteguardian_testcase {
         $this->scan();
         $count = function (): int {
             $html = implode('', array_map(fn($tab) => $this->render($tab), array_keys(dashboard::TABS)));
-            preg_match_all('/data-action="siteguardian-(?!scan|search|level)/', $html, $matches);
+            preg_match_all('/data-action="siteguardian-(?!scan|search|level|copy)/', $html, $matches);
             return count($matches[0]);
         };
         $this->assertGreaterThan(5, $count());

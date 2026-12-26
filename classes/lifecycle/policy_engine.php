@@ -39,6 +39,7 @@ class policy_engine {
         foreach (policy::enabled(policy::BACKUP) as $policy) {
             self::apply($policy, config::number('batchsize'));
         }
+        deletion::withdraw();
         // One limit for all policies together, so that a mistake cannot move hundreds of courses in one night.
         $left = config::number('coursesperrun');
         $policies = policy::enabled(policy::COURSE);

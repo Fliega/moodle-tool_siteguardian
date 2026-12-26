@@ -212,10 +212,24 @@ class security_scanner {
     }
 
     /**
-     * Marks everything that is there now as expected.
+     * Identifies the present state, so that only what a person has seen can be accepted.
+     *
+     * @param \stdClass[]|null $assignments Result of assignments(), to save reading it twice
+     * @return string
      */
-    public static function accept(): void {
-        $state = self::state(self::assignments());
+    public static function mark(?array $assignments = null): string {
+        $keys = array_column(self::state($assignments ?? self::assignments()), 0);
+        sort($keys, SORT_STRING);
+        return self::hash('state:' . implode(',', $keys));
+    }
+
+    /**
+     * Marks everything that is there now as expected.
+     *
+     * @param \stdClass[]|null $assignments Result of assignments(), if it was checked before
+     */
+    public static function accept(?array $assignments = null): void {
+        $state = self::state($assignments ?? self::assignments());
         snapshot_store::save(self::BASELINE, ['keys' => array_values(array_column($state, 0))]);
         set_config('alertedroles', '', 'tool_siteguardian');
     }

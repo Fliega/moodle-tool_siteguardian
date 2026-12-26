@@ -22,7 +22,10 @@ use tool_siteguardian\audit\scan_runner;
 use tool_siteguardian\audit\security_scanner;
 use tool_siteguardian\audit\snapshot_store;
 use tool_siteguardian\config;
+use tool_siteguardian\integration\alerts;
+use tool_siteguardian\integration\telemetry;
 use tool_siteguardian\lifecycle\notifier;
+use tool_siteguardian\staging\guard;
 
 /**
  * Runs all scans, so that the dashboard opens at once.
@@ -40,6 +43,7 @@ class daily_hygiene_scan extends \core\task\scheduled_task {
 
     #[\Override]
     public function execute() {
+        guard::remember();
         $failed = null;
         foreach (scan_runner::names() as $name) {
             $start = microtime(true);
@@ -57,6 +61,15 @@ class daily_hygiene_scan extends \core\task\scheduled_task {
             if ($new) {
                 mtrace("$new new findings about roles, " . notifier::role_alert($new) . ' messages.');
             }
+        }
+        $result = telemetry::push();
+        if ($result) {
+            // A server that is not there must not make the scan look like a failure.
+            mtrace('Telemetry: ' . get_string($result['error'] ?: 'send_ok', 'tool_siteguardian', $result['status']));
+        }
+        $message = alerts::run();
+        if ($message !== null) {
+            mtrace($message);
         }
         snapshot_store::prune();
         if ($failed) {

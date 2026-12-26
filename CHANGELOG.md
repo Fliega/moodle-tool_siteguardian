@@ -2,6 +2,53 @@
 
 All notable changes to this plugin are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.1.0
+
+### Overview
+
+- One page with the state of every area and one list of what to do next. Each entry leads to the place where it is solved
+- Pages are grouped, and each one shows its open points and links to related pages
+
+### Pipelines and version control
+
+- `audit.php` and `upgrade_check.php` have exit codes for pipelines (`--strict`, `--fail-on-warn`) and output for GitHub and SARIF
+- `policies.php` exports and imports policies. Imported ones are off until somebody approves their preview
+- `config_snapshot.php` and the page *Upgrade* compare settings, roles, web services and login methods with an approved state
+
+### Monitoring
+
+- Metrics for Prometheus, protected by a token and, if you like, by a list of networks
+- Messages to Slack, Microsoft Teams or an own program, with a signature
+- Optional summary for an own server that collects the state of many sites
+- Check of caches and locks
+- Learners in quizzes at the same time in the next 72 hours, with a message a day before
+
+### Upgrade and database
+
+- `orchestrate_upgrade.php` does the upgrade in the right order and keeps the site closed if something fails
+- Risk score for additional plugins, with its reasons
+- Old rows of the standard log and the grade history can be moved into compressed files with checksums
+- Warning about very large tables
+
+### Copies for tests
+
+- `sanitize_for_staging.php` replaces names, empties secrets and closes the ways out in a copy of the site
+
+### Fixed
+
+These points also concern 1.0.0 and 1.0.1. An update is recommended if you use policies that delete courses.
+
+- A course that was opened after its teachers were told, or whose policy was off for a while, could later be deleted because of the old message.
+  Now the old message no longer counts: a new backup, a new message and the full waiting time come first
+- If the content of a course has changed since the message, a new backup is made before the course is deleted
+- *Show again* works only for courses that were archived by this plugin, not for other hidden courses
+- *Accept as reviewed* accepts only the rights that were shown, and administrators get their message about new rights before
+- People who may only look can start a scan every 15 minutes, and see no names of files that learners have handed in
+
+### Security
+
+- Tests that attack the plugin, see `SECURITY.md`
+
 ## 1.0.1
 
 - The page about the database and the page about failed tasks open quickly on sites with millions of entries in the standard log or the task log.

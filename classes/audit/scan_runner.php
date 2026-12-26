@@ -35,10 +35,12 @@ class scan_runner {
         'database' => db_health::class,
         'security' => security_scanner::class,
         'tasks' => task_scanner::class,
+        'cache' => cache_scanner::class,
+        'config' => \tool_siteguardian\drift\config_baseline::class,
     ];
 
     /** @var int Seconds between two scans of the same kind that were started on the page */
-    private const PAUSE = 30;
+    public const PAUSE = 30;
 
     /**
      * Names of all scans.
@@ -53,15 +55,16 @@ class scan_runner {
      * Runs one scan. Two at the same time would only do the same work twice, so the second gets the stored result.
      *
      * @param string $name
-     * @param bool $force False to use a result that is only seconds old
+     * @param bool $force False to use a recent result
+     * @param int $pause Seconds in which a result counts as recent
      * @return array The stored result
      */
-    public static function run(string $name, bool $force = true): array {
+    public static function run(string $name, bool $force = true, int $pause = self::PAUSE): array {
         if (!isset(self::SCANS[$name])) {
             throw new \invalid_parameter_exception('Unknown scan');
         }
         $latest = snapshot_store::latest($name);
-        if (!$force && $latest && $latest['timecreated'] > time() - self::PAUSE) {
+        if (!$force && $latest && $latest['timecreated'] > time() - $pause) {
             return $latest;
         }
         $lock = \core\lock\lock_config::get_lock_factory('tool_siteguardian')->get_lock('scan_' . $name, $latest ? 0 : 60);

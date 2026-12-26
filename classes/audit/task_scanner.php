@@ -42,7 +42,7 @@ class task_scanner {
     /**
      * Counts the problems.
      *
-     * @return int[]
+     * @return array
      */
     public static function scan(): array {
         $clusters = self::clusters();
@@ -52,8 +52,24 @@ class task_scanner {
             'critical' => count(array_filter($open, fn($cluster) => $cluster->critical)),
             'failures' => array_sum(array_column($open, 'count')),
             'stuck' => self::stuck(),
+            'classes' => self::by_class($open),
             'days' => config::number('taskdays'),
         ];
+    }
+
+    /**
+     * Failures of each class, for the monitoring. The number of classes is limited, because each becomes a series of its own.
+     *
+     * @param \stdClass[] $clusters
+     * @return int[]
+     */
+    private static function by_class(array $clusters): array {
+        $classes = [];
+        foreach ($clusters as $cluster) {
+            $classes[$cluster->classname] = ($classes[$cluster->classname] ?? 0) + $cluster->count;
+        }
+        arsort($classes);
+        return array_slice($classes, 0, 100, true);
     }
 
     /**

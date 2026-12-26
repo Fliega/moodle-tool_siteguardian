@@ -109,7 +109,7 @@ final class provider_test extends \tool_siteguardian\siteguardian_testcase {
      */
     public function test_metadata(): void {
         $items = provider::get_metadata(new collection('tool_siteguardian'))->get_collection();
-        $this->assertCount(6, $items);
+        $this->assertCount(9, $items);
         foreach ($items as $item) {
             foreach ([$item->get_summary(), ...array_values($item->get_privacy_fields())] as $name) {
                 $this->assertTrue(get_string_manager()->string_exists($name, 'tool_siteguardian'), $name);
