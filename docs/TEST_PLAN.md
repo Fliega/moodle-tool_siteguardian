@@ -134,7 +134,8 @@ Make the cause, press *Scan now*, look for the finding, take the cause away, sca
 - [ ] TP-73 `sanitize_for_staging.php` on the real address: "Nothing was changed", code 3.
 - [ ] TP-74 On a copy of the database with an own address and data folder, after 10 minutes without use: first `--dry-run`, then
   `--confirm-non-prod`. No name and no mail address of a person is left in the table `user`, and no session. Passwords of services
-  are empty. (Auto: `staging_copy_test`)
+  are empty. Search a dump of the copy for the phone number and the mail address of a person who got a text message: no result
+  outside of the texts that `docs/OPERATIONS.md` names. (Auto: `staging_copy_test`)
 - [ ] TP-75 `archive_logs.php --months=12 --execute`, then `--verify`. The rows are in the files, and only older ones left the table.
   (Auto: `log_archive_test`)
 

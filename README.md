@@ -98,7 +98,7 @@ Version 1.1.1, 27 December 2026:
 
 | What | How much |
 | --- | --- |
-| Unit tests | 272 tests with about 3,350 checks on Moodle 5.3 (PostgreSQL and MariaDB) and Moodle 4.5 (PostgreSQL) |
+| Unit tests | 272 tests with about 3,350 checks on Moodle 5.3 (PostgreSQL and MariaDB) and 3,230 on Moodle 4.5 (PostgreSQL) |
 | Browser tests | 14 scenarios with 185 steps in Chrome, among them the accessibility of the pages |
 | Security | Tests that attack the plugin, see [SECURITY.md](SECURITY.md); pages, exports and requests as visitor, student, teacher, manager and administrator |
 | Checks | Each cause was created on a running site: the message appeared, and was gone after the solution |

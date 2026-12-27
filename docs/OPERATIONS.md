@@ -111,8 +111,21 @@ payments, grades to other systems) and changes the old address in texts. It refu
 - `SITEGUARDIAN_PROD=1` or `$CFG->tool_siteguardian_production = true` is set,
 - somebody or cron used the database in the last 10 minutes.
 
-Set the address and the variable on the real site **before** you need them. Files, posts, submissions and other texts are not
-changed and can hold names. The copy still needs protection.
+Set the address and the variable on the real site **before** you need them.
+
+Sent text messages, notifications, old logs and the simple search index are emptied. If the copy uses the simple search, fill it again
+with `php search/cli/indexer.php --reindex`.
+
+These things stay, and can hold names or other personal data. The copy still needs protection:
+
+- Files, posts, chats, submissions, answers, comments, feedback on grades, entries in databases, glossaries and wikis, drafts of
+  the editor, questions to an AI service and its answers
+- Names of groups, conversations, blogs, news feeds and calendar entries, and their descriptions and places
+- Badges and evidence of competencies, with names and links that people entered themselves
+- Payments and the result of a payment, but not the notes and e-mail addresses of PayPal
+- Ids of people at other systems (`enrol_lti_users`, `enrol_lti_lti2_user_result`), without the keys that belong to them
+- Names of files in the list of infected files, and names of courses in the recycle bin
+- Tables of additional plugins, except for columns with IP addresses. The script names the columns that you should look at
 
 ## Upgrades
 

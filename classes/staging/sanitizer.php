@@ -37,14 +37,17 @@ class sanitizer {
     /** @var int Rows that are changed at once */
     private const BATCH = 10000;
 
-    /** @var string[] Tables that are emptied: sessions, keys, devices, and queues and logs with names in them */
+    /** @var string[] Tables that are emptied: sessions, keys, devices, messages, the search index, queues and logs with names */
     private const EMPTY = [
-        'auth_lti_linked_login', 'auth_oauth2_linked_login', 'badge_backpack', 'badge_backpack_oauth2', 'config_log',
-        'enrol_lti_app_registration', 'enrol_lti_lti2_share_key', 'external_tokens', 'lti_access_tokens',
-        'message_airnotifier_devices', 'message_popup_notifications', 'messageinbound_datakeys', 'messageinbound_messagelist',
-        'mnet_session', 'notifications', 'oauth2_access_token', 'oauth2_refresh_token', 'oauth2_server_client_access_tokens',
-        'oauth2_server_client_auth_codes', 'oauth2_server_client_refresh_tokens', 'oauth2_server_client_secrets',
-        'oauth2_system_account', 'registration_hubs', 'rest_api_tokens', 'sessions', 'task_adhoc', 'task_log', 'tool_mfa',
+        'auth_lti_linked_login', 'auth_oauth2_linked_login', 'badge_backpack', 'badge_backpack_oauth2', 'badge_external',
+        'config_log', 'enrol_lti_app_registration', 'enrol_lti_lti2_share_key', 'events_queue', 'events_queue_handlers',
+        'external_tokens', 'log', 'log_queries', 'lti_access_tokens', 'message', 'message_airnotifier_devices',
+        'message_popup_notifications', 'message_read', 'messageinbound_datakeys', 'messageinbound_messagelist', 'mnet_log',
+        'mnet_session', 'mnet_sso_access_control', 'notifications', 'oauth2_access_token', 'oauth2_refresh_token',
+        'oauth2_server_client_access_tokens', 'oauth2_server_client_auth_codes', 'oauth2_server_client_refresh_tokens',
+        'oauth2_server_client_secrets', 'oauth2_system_account', 'portfolio_instance_user', 'portfolio_mahara_queue',
+        'portfolio_tempdata', 'registration_hubs', 'reportbuilder_user_filter', 'repository_onedrive_access',
+        'rest_api_tokens', 'search_simpledb_index', 'sessions', 'sms_messages', 'task_adhoc', 'task_log', 'tool_mfa',
         'tool_mfa_secrets', 'user_devices', 'user_password_history', 'user_password_resets', 'user_private_key',
     ];
 
@@ -57,6 +60,7 @@ class sanitizer {
     /** @var string[] Tables with settings as name and value */
     private const SETTINGS = [
         'config', 'config_plugins', 'repository_instance_config', 'portfolio_instance_config', 'lti_types_config',
+        'adminpresets_it', 'adminpresets_it_a',
     ];
 
     /** @var string[][] Columns with keys and passwords, by table. An empty address stops grades from being sent to another system */
@@ -77,6 +81,18 @@ class sanitizer {
         'quiz_overrides' => ['password'],
         'quizaccess_seb_quizsettings' => ['quitpassword'],
         'repository_instances' => ['username', 'password'],
+    ];
+
+    /** @var string[][] Columns with names, addresses and notes about people, by table */
+    private const CONTACTS = [
+        'adminpresets' => ['author'],
+        'badge' => ['issuercontact', 'imageauthorname', 'imageauthoremail'],
+        'badge_endorsement' => ['issuername', 'issueremail'],
+        'enrol_paypal' => ['business', 'receiver_email', 'memo'],
+        'files' => ['author'],
+        'oauth2_issuer' => ['systememail'],
+        'tool_dataprivacy_request' => ['comments', 'dpocomment'],
+        'tool_policy_acceptances' => ['note'],
     ];
 
     /** @var string[] Tables with a switch and an own field for keys */
@@ -138,6 +154,12 @@ class sanitizer {
         foreach (self::KEYS as $table => $columns) {
             yield "$table: keys and passwords" => $this->update($table, array_fill_keys($columns, ''), '1 = 1', []);
         }
+        foreach (self::CONTACTS as $table => $columns) {
+            yield "$table: names and addresses" => $this->update($table, array_fill_keys($columns, ''), '1 = 1', []);
+        }
+        // Addresses of private calendars contain a key.
+        $calendars = ['url' => '', 'pollinterval' => 0];
+        yield 'event_subscriptions: addresses' => $this->update('event_subscriptions', $calendars, "url <> ''", []);
         foreach (self::SERVICES as $table) {
             yield "$table: switched off" => $this->update($table, ['enabled' => 0, 'config' => '{}'], '1 = 1', []);
         }

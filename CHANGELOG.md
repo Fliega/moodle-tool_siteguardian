@@ -15,6 +15,10 @@ All notable changes to this plugin are listed here. Versions follow [semantic ve
 - *Scan now* stopped at the first part that failed. The other parts now run, and the error is shown at the end
 - A task queue around its limit sent "New" and "Solved" in turns every five minutes. It now counts as solved after one hour below the
   limit
+- Copies for tests kept some data of people: phone numbers and texts of sent text messages, private messages and logs from before
+  Moodle 3.5, the simple search index, authors of files, addresses in badges and PayPal payments, notes on data requests and policies,
+  addresses of private calendars, and passwords in presets of settings. If you use a copy that an earlier version has prepared, run
+  `sanitize_for_staging.php` on it again. *Copies for tests* in the operations guide lists what stays
 - After a right was taken away or a missing file was found again, the next new one was not reported, because the lower number was
   not remembered
 - The forecast for exams left out groups for which only the end or only the beginning of a quiz was changed, or whose end was removed
