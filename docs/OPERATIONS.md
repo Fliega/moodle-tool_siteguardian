@@ -77,7 +77,8 @@ read live; everything else comes from the last scan, whose time is one of the me
 ## Messages
 
 Site Guardian can send problems to Slack, Microsoft Teams or an own program. A problem is sent when it is new, when it grows, after the
-chosen time if it is still open, and once when it is solved.
+chosen time if it is still open, and once when it is solved. A task queue goes up and down, so it counts as solved after one hour below
+its limit.
 
 Requests to an own program carry the header `X-SiteGuardian-Signature: t=TIME,v1=HASH`. The receiver should compute HMAC-SHA256 with the
 shared secret over the time, a dot and the body, compare it with the hash in constant time, and refuse old times.

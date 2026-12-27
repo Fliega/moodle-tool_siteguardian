@@ -73,6 +73,23 @@ final class dashboard_test extends \tool_siteguardian\siteguardian_testcase {
     }
 
     /**
+     * One part of the nightly scan that fails every time is noticed, although all others are new.
+     */
+    public function test_one_old_part_is_noticed(): void {
+        global $DB;
+        $this->scan();
+        $rules = fn() => array_map(fn($finding) => $finding->rule, \tool_siteguardian\advice\advisor::current());
+        $this->assertNotContains('scan_old', $rules());
+        $old = time() - 4 * DAYSECS;
+        $DB->set_field('tool_siteguardian_snapshots', 'timecreated', $old, ['scantype' => 'upgrade']);
+        \cache_helper::purge_by_definition('tool_siteguardian', 'snapshots');
+        $this->assertContains('scan_old', $rules());
+        $details = (new \tool_siteguardian\check\site_hygiene_check())->get_result()->get_details();
+        $this->assertStringContainsString(userdate($old), $details);
+        $this->assertSame($old, \tool_siteguardian\audit\snapshot_store::oldest());
+    }
+
+    /**
      * All tabs work before the first scan and with data, and show no missing texts.
      */
     public function test_all_tabs(): void {

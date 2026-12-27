@@ -68,8 +68,9 @@ class site_hygiene_check extends check {
                 $findings[] = [$finding->level === finding::ERROR ? result::ERROR : result::WARNING, $finding->message()];
             }
         }
-        if ($latest['timecreated'] < time() - 3 * DAYSECS) {
-            $findings[] = [result::WARNING, get_string('check_old', 'tool_siteguardian', userdate($latest['timecreated']))];
+        $oldest = snapshot_store::oldest();
+        if ($oldest < time() - 3 * DAYSECS) {
+            $findings[] = [result::WARNING, get_string('check_old', 'tool_siteguardian', userdate($oldest))];
         }
         if (!$findings) {
             return new result(result::OK, get_string('check_ok', 'tool_siteguardian'));

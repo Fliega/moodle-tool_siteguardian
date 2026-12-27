@@ -91,6 +91,18 @@ final class plugin_scanner_test extends \tool_siteguardian\siteguardian_testcase
         $this->assertSame('provider', plugin_scanner::privacy('mod_forum'));
         $this->assertSame('null', plugin_scanner::privacy('report_status'));
         $this->assertSame('none', plugin_scanner::privacy('tool_doesnotexist'));
+        // A plugin with a syntax error in this file must not end the scan.
+        $broken = function (string $class): void {
+            if ($class === 'local_sgbroken\\privacy\\provider') {
+                throw new \ParseError('Unclosed bracket');
+            }
+        };
+        spl_autoload_register($broken);
+        try {
+            $this->assertSame('none', plugin_scanner::privacy('local_sgbroken'));
+        } finally {
+            spl_autoload_unregister($broken);
+        }
     }
 
     /**

@@ -44,10 +44,19 @@ const SECTIONS = {
 const scan = async(button) => {
     const sections = button.dataset.scans.split(',');
     const title = button.textContent;
+    let failed = null;
     try {
         for (const [index, section] of sections.entries()) {
             button.textContent = await getString('scanning', 'tool_siteguardian', {done: index + 1, total: sections.length});
-            await request('run_scan', {section});
+            try {
+                await request('run_scan', {section});
+            } catch (error) {
+                // One part that fails must not keep the others from being checked.
+                failed = failed || error;
+            }
+        }
+        if (failed) {
+            throw failed;
         }
         reload();
     } finally {

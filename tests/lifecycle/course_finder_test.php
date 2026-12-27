@@ -154,7 +154,9 @@ final class course_finder_test extends \tool_siteguardian\siteguardian_testcase 
         global $DB;
         $course = $this->old_course();
         if (!isset($DB->get_columns('course')['deletioninprogress'])) {
-            $this->markTestSkipped('This version of Moodle deletes courses at once.');
+            // Moodle 4.5 deletes courses at once, so nothing is left out.
+            $this->assertCount(1, $this->matching([]));
+            return;
         }
         $DB->set_field('course', 'deletioninprogress', 1, ['id' => $course->id]);
         $this->assertSame([], $this->matching([]));

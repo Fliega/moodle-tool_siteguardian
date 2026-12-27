@@ -76,6 +76,36 @@ final class exam_forecast_test extends \tool_siteguardian\siteguardian_testcase 
     }
 
     /**
+     * A group can have only a later end, only another beginning, or no end at all.
+     */
+    public function test_group_with_one_other_time(): void {
+        $course = $this->course(5);
+        $group = $this->getDataGenerator()->create_group(['courseid' => $course->id]);
+        $learners = get_enrolled_users(\core\context\course::instance($course->id), 'mod/quiz:attempt');
+        $members = array_slice(array_keys($learners), 0, 3);
+        array_map(fn($userid) => groups_add_member($group->id, $userid), $members);
+        $override = fn($quiz, $times) => $this->getDataGenerator()->get_plugin_generator('mod_quiz')
+            ->create_override($times + ['quiz' => $quiz->id, 'groupid' => $group->id]);
+        $peak = fn() => exam_forecast::calculate($this->now)['peak']['count'];
+        // Over for all others, and the group has two hours more.
+        $quiz = $this->quiz($course, -180, -60);
+        $this->assertSame(0, $peak());
+        $override($quiz, ['timeclose' => $this->now + HOURSECS]);
+        $this->assertSame(3, $peak());
+        set_coursemodule_visible($quiz->cmid, 0);
+        // The course begins after the days that are looked at, the group before.
+        $quiz = $this->quiz($course, 73 * 60, 75 * 60, 60);
+        $this->assertSame(0, $peak());
+        $override($quiz, ['timeopen' => $this->now + 71 * HOURSECS]);
+        $this->assertSame(3, $peak());
+        set_coursemodule_visible($quiz->cmid, 0);
+        // No end for the group, but a time limit.
+        $quiz = $this->quiz($course, -300, -200, 60);
+        $override($quiz, ['timeopen' => $this->now, 'timeclose' => 0]);
+        $this->assertSame(3, $peak());
+    }
+
+    /**
      * Two exams that overlap are added up, and only learners who can take part count.
      */
     public function test_exams_overlap(): void {

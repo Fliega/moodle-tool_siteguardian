@@ -85,9 +85,14 @@ class code_scanner {
     public static function scan(string $folder): array {
         $scanner = new self();
         $count = 0;
-        if ($folder !== '' && is_dir($folder)) {
+        if ($folder !== '' && is_dir($folder) && is_readable($folder)) {
             $flags = \FilesystemIterator::SKIP_DOTS;
-            $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($folder, $flags));
+            // A folder that the web server may not open, such as a .git of somebody else, is left out.
+            $files = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($folder, $flags),
+                \RecursiveIteratorIterator::LEAVES_ONLY,
+                \RecursiveIteratorIterator::CATCH_GET_CHILD
+            );
             foreach ($files as $file) {
                 $name = substr($file->getPathname(), strlen($folder));
                 if ($file->isLink() || $file->getExtension() !== 'php' || preg_match(self::SKIPPED, $name)) {

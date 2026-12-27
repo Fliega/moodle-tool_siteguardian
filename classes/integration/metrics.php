@@ -138,7 +138,7 @@ class metrics {
             'stale_locks_total' => $queue['stale'],
         ];
         if ($latest = snapshot_store::latest('storage')) {
-            $values['last_scan_timestamp_seconds'] = $latest['timecreated'];
+            $values['last_scan_timestamp_seconds'] = snapshot_store::oldest();
             $values['missing_files_total'] = $data['storage']['missing']['found'];
         }
         if ($data['upgrade']) {

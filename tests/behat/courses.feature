@@ -17,18 +17,18 @@ Feature: Handle old courses with policies
     Given I am on the "tool_siteguardian > Courses" page logged in as "admin"
     When I press "Add policy"
     And I set the following fields to these values:
-      | Name        | Hide old ones |
-      | Age in days | 10            |
+      | Name        | Hide <b>old</b> ones, p<0.05 |
+      | Age in days | 10                           |
     And I click on "Save changes" "button" in the "Add policy" "dialogue"
     Then I should see "Enter a number from" in the "Add policy" "dialogue"
     When I set the field "Age in days" to "200"
     And I click on "Save changes" "button" in the "Add policy" "dialogue"
-    Then I should see "Off" in the "Hide old ones" "list_item"
-    When I click on "Preview and switch on" "button" in the "Hide old ones" "list_item"
-    Then I should see "Chemistry 2020" in the "Hide old ones" "dialogue"
-    And I should not see "Present course" in the "Hide old ones" "dialogue"
-    When I click on "Switch on" "button" in the "Hide old ones" "dialogue"
-    Then I should see "On" in the "Hide old ones" "list_item"
+    Then I should see "Off" in the "Hide <b>old</b> ones, p<0.05" "list_item"
+    When I click on "Preview and switch on" "button" in the "Hide <b>old</b> ones, p<0.05" "list_item"
+    Then I should see "Chemistry 2020" in the "Hide <b>old</b> ones, p<0.05" "dialogue"
+    And I should not see "Present course" in the "Hide <b>old</b> ones, p<0.05" "dialogue"
+    When I click on "Switch on" "button" in the "Hide <b>old</b> ones, p<0.05" "dialogue"
+    Then I should see "On" in the "Hide <b>old</b> ones, p<0.05" "list_item"
     When I run the scheduled task "\tool_siteguardian\task\lifecycle_enforcer"
     And I am on the "tool_siteguardian > Courses" page
     And I click on "Make visible" "button" in the "//section[@aria-labelledby='siteguardian-courses']//tr[contains(., 'Chemistry 2020')]" "xpath_element"

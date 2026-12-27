@@ -148,7 +148,7 @@ class exam_forecast {
         if (!\core_component::get_component_directory('mod_quiz')) {
             return [];
         }
-        // A quiz for a group can have its own times, so all quizzes with overrides are read too.
+        // A group can have its own times, or only one of the two, so its overrides are compared with what applies to it.
         $quizzes = $DB->get_records_sql(
             "SELECT q.id, q.course, q.timeopen, q.timeclose, q.timelimit
                FROM {quiz} q
@@ -159,8 +159,15 @@ class exam_forecast {
               WHERE q.timeopen > 0 AND q.timeopen < :end1 AND (q.timeclose > :start1 OR q.timeclose = 0 AND q.timeopen > :start2)
                     OR EXISTS (SELECT 1
                                  FROM {quiz_overrides} o
-                                WHERE o.quiz = q.id AND o.groupid IS NOT NULL AND o.timeopen < :end2 AND o.timeclose > :start3)",
-            ['end1' => $end, 'end2' => $end, 'start1' => $start, 'start2' => $start - DAYSECS, 'start3' => $start]
+                                WHERE o.quiz = q.id AND o.groupid IS NOT NULL
+                                      AND COALESCE(o.timeopen, q.timeopen) > 0 AND COALESCE(o.timeopen, q.timeopen) < :end2
+                                      AND (COALESCE(o.timeclose, q.timeclose) > :start3
+                                           OR COALESCE(o.timeclose, q.timeclose) = 0
+                                              AND COALESCE(o.timeopen, q.timeopen) > :start4))",
+            [
+                'end1' => $end, 'end2' => $end, 'start1' => $start, 'start2' => $start - DAYSECS, 'start3' => $start,
+                'start4' => $start - DAYSECS,
+            ]
         );
         if (!$quizzes) {
             return [];

@@ -93,7 +93,7 @@ class dashboard implements \renderable, \templatable {
         $context = \core\context\system::instance();
         return [
             'version' => (string) get_config('tool_siteguardian', 'version'),
-            'scanned' => $latest ? userdate($latest['timecreated']) : '',
+            'scanned' => $latest ? userdate(snapshot_store::oldest()) : '',
             'hasscan' => (bool) $latest,
             'scans' => implode(',', scan_runner::names()),
             'where' => $this->where((bool) $latest),

@@ -25,7 +25,7 @@
 import PolicyModal from 'core_ai/policymodal';
 import Policy from 'core_ai/policy';
 import Templates from 'core/templates';
-import {confirm, listen, reload, request, toast} from 'tool_siteguardian/common';
+import {confirm, listen, plain, reload, request, toast} from 'tool_siteguardian/common';
 
 /**
  * Shows only problems of one kind.
@@ -62,7 +62,7 @@ const explain = async(button) => {
     try {
         const answer = await request('triage_task_log', {key: button.dataset.key});
         const {html, js} = await Templates.renderForPromise('tool_siteguardian/diagnosis', {
-            title: button.dataset.title,
+            title: plain(button.dataset.title),
             ...answer,
             hasfixes: answer.fixes.length > 0,
             hassettings: answer.settings.length > 0,

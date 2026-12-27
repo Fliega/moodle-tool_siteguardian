@@ -50,8 +50,8 @@ class daily_hygiene_scan extends \core\task\scheduled_task {
             try {
                 scan_runner::run($name);
                 mtrace("$name: " . round(microtime(true) - $start, 1) . ' s');
-            } catch (\Exception $e) {
-                // The other scans still run; the task fails at the end.
+            } catch (\Throwable $e) {
+                // Broken code of another plugin is an error, not an exception. The other scans still run and the task fails later.
                 mtrace("$name failed: " . $e->getMessage());
                 $failed = $e;
             }

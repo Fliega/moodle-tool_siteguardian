@@ -76,6 +76,22 @@ class snapshot_store {
     }
 
     /**
+     * Time from which on all results are at least as new. One scan that fails every night leaves an old result behind.
+     *
+     * @return int|null Null if no scan ever ran
+     */
+    public static function oldest(): ?int {
+        $times = [];
+        foreach (scan_runner::names() as $name) {
+            $latest = self::latest($name);
+            if ($latest) {
+                $times[] = $latest['timecreated'];
+            }
+        }
+        return $times ? min($times) : null;
+    }
+
+    /**
      * The values of the latest result, empty if this scan never ran.
      *
      * @param string $type

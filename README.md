@@ -92,6 +92,23 @@ similar name.
 
 On other databases, everything except the check of the database itself is available. It has not been tested there.
 
+## Quality
+
+Version 1.1.1, 27 December 2026:
+
+| What | How much |
+| --- | --- |
+| Unit tests | 261 tests with about 3,300 checks on Moodle 5.3 (PostgreSQL and MariaDB) and Moodle 4.5 (PostgreSQL) |
+| Browser tests | 14 scenarios with 185 steps in Chrome, among them the accessibility of the pages |
+| Security | Tests that attack the plugin, see [SECURITY.md](SECURITY.md); pages, exports and requests as visitor, student, teacher, manager and administrator |
+| Checks | Each cause was created on a running site: the message appeared, and was gone after the solution |
+| Messages | Receiver that refuses, redirects, hangs or answers without end; no flood and no repetition |
+| Load | 1,000,000 log rows, 200,000 file entries, 5,000 courses, 30,000 failed tasks: whole scan in about 5 s with 54 MB, slowest page 0.9 s |
+
+Not tested: a real AI provider, several web servers, object storage, and browsers other than Chrome. The security tests are
+tests by the author, not an outside audit. These figures come from generated data on a development machine and do not
+replace a trial on your own site. The [test plan](docs/TEST_PLAN.md) has all cases, the test data and the measured times.
+
 ## Installation
 
 1. Download the ZIP file of the [latest release](https://github.com/Fliega/moodle-tool_siteguardian/releases).
@@ -119,6 +136,7 @@ grades of learners.**
 | `tool/siteguardian:view` | See the dashboard, including names of people with far-reaching rights | Managers |
 | `tool/siteguardian:managepolicies` | Create and change policies, protect courses, accept the list of rights. With `moodle/site:config`: approve the configuration | Nobody |
 | `tool/siteguardian:executecleanup` | Run cleanups, switch policies on, delete, take away roles | Nobody |
+| `tool/siteguardian:manageintegrations` | Create and delete the token for monitoring, send a test message | Nobody |
 | `tool/siteguardian:useai` | Ask the AI provider | Nobody |
 
 Site administrators have all of them. The dashboard is in the site administration under *Server*. People who are not managers also need
@@ -188,18 +206,6 @@ against it. These are automated tests by the author, not an audit by an outside 
 - The end of a log goes to the AI provider only after a click, and only if the person accepted the AI policy of the site. Email and IP
   addresses, passwords, keys, phone numbers and the names of known users are removed first. **The filter cannot recognise every
   name.** Use a provider that your institution trusts with this data, or switch the function off in the settings.
-
-## Tested with
-
-Release 1.1.0 has 257 unit tests with about 2,850 checks, among them the tests that attack the plugin. They pass on Moodle 4.5 and 5.3, each
-with MariaDB and PostgreSQL. 14 browser scenarios on both versions go through the pages and check their accessibility. Both
-also run on GitHub for every version from 4.5 to 5.3.
-
-With 1.5 million entries in the standard log, the size of the log was determined in 6 ms; a full count took 445 ms.
-Above 100,000 entries this number comes from the ids and is approximate. Finding repeated failures among 600,000 task
-log entries took 235 ms.
-
-Moodle 5.3, PostgreSQL 17, generated data on a development machine, one run. Times on other servers will differ.
 
 ## Limitations
 
