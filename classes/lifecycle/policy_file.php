@@ -233,7 +233,9 @@ class policy_file {
         $fields = ['type', 'category', 'enabled', ...$texts, ...self::NUMBERS[$type]];
         self::check_fields($row, $fields, (string) json_encode($row['name'] ?? ''));
         foreach ($texts as $field) {
-            if (!is_string($row[$field]) || trim(clean_param($row[$field], PARAM_TEXT)) !== $row[$field]) {
+            // The form accepts names such as "p<0.05". Every output escapes them.
+            $clean = $field === 'name' ? PARAM_RAW_TRIMMED : PARAM_TEXT;
+            if (!is_string($row[$field]) || trim(clean_param($row[$field], $clean)) !== $row[$field]) {
                 self::refuse('value', $field);
             }
         }

@@ -137,8 +137,10 @@ class metrics {
             'adhoc_oldest_age_seconds' => $queue['oldest'],
             'stale_locks_total' => $queue['stale'],
         ];
-        if ($latest = snapshot_store::latest('storage')) {
-            $values['last_scan_timestamp_seconds'] = snapshot_store::oldest();
+        if ($oldest = snapshot_store::oldest(true)) {
+            $values['last_scan_timestamp_seconds'] = $oldest;
+        }
+        if ($data['storage']) {
             $values['missing_files_total'] = $data['storage']['missing']['found'];
         }
         if ($data['upgrade']) {

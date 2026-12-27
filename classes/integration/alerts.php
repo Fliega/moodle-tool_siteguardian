@@ -35,7 +35,7 @@ class alerts {
     /** @var string[] Findings that somebody should hear about at once. The others wait on the overview */
     private const RULES = [
         'queue_age', 'queue_depth', 'stale_locks', 'failing_tasks', 'missing_files', 'open_roles', 'new_rights', 'rights_drift',
-        'config_drift', 'cache_unreachable', 'cache_local', 'plugin_risk', 'exam_load', 'scan_old',
+        'config_drift', 'cache_unreachable', 'cache_local', 'plugin_risk', 'exam_load', 'scan_old', 'scan_missing',
     ];
 
     /** @var string[] Every single one more is reported. Others have to double, because queues go up and down */

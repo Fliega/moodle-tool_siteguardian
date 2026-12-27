@@ -55,11 +55,12 @@ class site_hygiene_check extends check {
     #[\Override]
     public function get_result(): result {
         $latest = snapshot_store::latest('storage');
-        if (!$latest) {
+        $overdue = array_keys(snapshot_store::overdue());
+        if (!$latest && !$overdue) {
             return new result(result::UNKNOWN, get_string('check_noscan', 'tool_siteguardian'));
         }
         $findings = [
-            ...self::storage($latest['metrics']),
+            ...($latest ? self::storage($latest['metrics']) : []),
             ...self::tasks(snapshot_store::metrics('tasks')),
             ...self::security(snapshot_store::metrics('security')),
         ];
@@ -68,8 +69,13 @@ class site_hygiene_check extends check {
                 $findings[] = [$finding->level === finding::ERROR ? result::ERROR : result::WARNING, $finding->message()];
             }
         }
+        if ($overdue) {
+            $findings[] = [result::WARNING, get_string('finding_scan_missing', 'tool_siteguardian', (object) [
+                'parts' => implode(', ', $overdue),
+            ])];
+        }
         $oldest = snapshot_store::oldest();
-        if ($oldest < time() - 3 * DAYSECS) {
+        if ($oldest && $oldest < time() - 3 * DAYSECS) {
             $findings[] = [result::WARNING, get_string('check_old', 'tool_siteguardian', userdate($oldest))];
         }
         if (!$findings) {

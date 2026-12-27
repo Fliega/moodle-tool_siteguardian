@@ -84,6 +84,9 @@ Make the cause, press *Scan now*, look for the finding, take the cause away, sca
 - [ ] TP-32 Start *Scan now* in two windows at once. Both end without an error.
 - [ ] TP-33 Take away the right to write to the data folder. Moodle itself refuses every page. Give the right back: the page opens
   again with the results of before.
+- [ ] TP-34 Make the part `upgrade` fail on a new site before its first scan. In the first night nothing is said about it. A day later, the overview and
+  *System status* name the part. The same with `storage`: the overview opens and does not promise a first scan. (Auto:
+  `test_part_that_never_succeeded`)
 
 ## Messages to a chat or a program
 
@@ -110,6 +113,8 @@ Make the cause, press *Scan now*, look for the finding, take the cause away, sca
 - [ ] TP-54 Open a policy and save it without a change. Its row in the table is the same.
 - [ ] TP-55 Import a policy with the name `<img src=x onerror=alert(1)>` and open its preview. The title shows the text, nothing runs.
   (Auto: `courses.feature`)
+- [ ] TP-56 Name a policy "Hide p<0.05", export with `policies.php --export`, delete it and import the file. It is there again under the same name and switched
+  off. (Auto: `test_names_of_the_form`)
 
 ## Rights
 

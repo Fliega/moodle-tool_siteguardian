@@ -289,6 +289,10 @@ class advisor {
         if ($delivery && !$delivery['ok']) {
             $findings[] = new finding('webhook_failed', finding::WARNING, ['time' => userdate($delivery['time'])]);
         }
+        $overdue = array_keys(snapshot_store::overdue());
+        if ($overdue) {
+            $findings[] = new finding('scan_missing', finding::WARNING, ['parts' => implode(', ', $overdue)]);
+        }
         $oldest = snapshot_store::oldest();
         if ($oldest && $oldest < time() - 3 * DAYSECS) {
             $findings[] = new finding('scan_old', finding::WARNING, ['time' => userdate($oldest)]);

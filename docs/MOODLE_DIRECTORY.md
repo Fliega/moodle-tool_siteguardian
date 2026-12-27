@@ -62,7 +62,7 @@ Metrics for Prometheus and messages to Slack, Microsoft Teams or an own program 
 
 ### Security
 
-The metrics address needs a token. Messages are signed and are not sent to internal addresses. Release 1.1.1 has 261 unit tests with about 3,300 checks, and 14 browser scenarios. Some attack the plugin, for example with stolen tokens and forged archives; SECURITY.md in the repository lists them. They are tests by the author, not an outside audit.
+The metrics address needs a token. Messages are signed and are not sent to internal addresses. Release 1.1.1 has 272 unit tests with about 3,350 checks, and 14 browser scenarios. Some attack the plugin, for example with stolen tokens and forged archives; SECURITY.md in the repository lists them. They are tests by the author, not an outside audit.
 
 ### Failed tasks and rights
 

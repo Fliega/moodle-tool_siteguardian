@@ -44,6 +44,7 @@ class daily_hygiene_scan extends \core\task\scheduled_task {
     #[\Override]
     public function execute() {
         guard::remember();
+        snapshot_store::remember_waiting();
         $failed = null;
         foreach (scan_runner::names() as $name) {
             $start = microtime(true);
