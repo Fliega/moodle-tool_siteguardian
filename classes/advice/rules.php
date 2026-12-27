@@ -86,6 +86,7 @@ class rules {
         'queue_age' => ['tasks', 'queue'],
         'queue_depth' => ['tasks', 'queue'],
         'scan_old' => ['tasks', 'queue'],
+        'scan_missing' => ['tasks', 'queue'],
     ];
 
     /**

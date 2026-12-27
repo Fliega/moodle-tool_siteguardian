@@ -51,7 +51,7 @@ if ($options['help'] || $unknown) {
 
 Run it on the copy only, before anybody opens it and before cron runs:
   1. Import the database. In config.php of the copy set its own database, address and data folder, its own Redis or Memcached,
-     and $CFG->noemailever = true;
+     and $CFG->noemailever = true; Copy the data folder without cache, localcache, sessions, temp and trashdir.
   2. Run this script with --dry-run, read the list, then run it without.
 
 Options:
@@ -112,6 +112,9 @@ foreach (sanitizer::forced_secrets() as $name) {
 }
 foreach (sanitizer::unknown_columns() as $name) {
     cli_writeln("Column of an additional plugin, look at it yourself: $name");
+}
+foreach (sanitizer::personal_folders() as $name) {
+    cli_writeln("Folder of the data folder that can hold names of people, empty it before the site is opened: $name");
 }
 foreach ($sources as $address) {
     if (str_contains($CFG->wwwroot, $address)) {

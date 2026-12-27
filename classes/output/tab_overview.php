@@ -38,7 +38,7 @@ class tab_overview extends tab {
 
     #[\Override]
     public function export_for_template(renderer_base $output): array {
-        if (!snapshot_store::latest('storage')) {
+        if (!snapshot_store::latest('storage') && !snapshot_store::overdue()) {
             return ['hasscan' => false];
         }
         $findings = advisor::current();

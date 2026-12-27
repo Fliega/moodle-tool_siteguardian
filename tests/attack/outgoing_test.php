@@ -166,8 +166,45 @@ final class outgoing_test extends \tool_siteguardian\siteguardian_testcase {
         [$events, $state] = alerts::changes($queue(20), $state, 1600 + DAYSECS);
         $this->assertSame(['still'], $states($events));
         [$events, $state] = alerts::changes([], $state, 1700 + DAYSECS);
+        $this->assertSame([], $events);
+        [$events, $state] = alerts::changes([], $state, 1700 + DAYSECS + HOURSECS);
         $this->assertSame(['solved'], $states($events));
         $this->assertSame([], $state);
+    }
+
+    /**
+     * A queue that goes above and below its limit every few minutes is one problem, not a new one each time.
+     */
+    public function test_queue_around_the_limit(): void {
+        $queue = alerts::open([new finding('queue_age', finding::WARNING, ['count' => 10, 'minutes' => 16])]);
+        $sent = [];
+        $state = [];
+        for ($i = 0; $i < 24; $i++) {
+            [$events, $state] = alerts::changes($i % 2 ? [] : $queue, $state, 1000 + 300 * $i);
+            array_push($sent, ...array_column($events, 'state'));
+        }
+        $this->assertSame(['new'], $sent);
+        [$events] = alerts::changes([], $state, 1000 + 300 * 23 + HOURSECS);
+        $this->assertSame(['solved'], array_column($events, 'state'));
+    }
+
+    /**
+     * A file that was found again lowers the number that is kept, although nothing is sent. The next missing file is new.
+     */
+    public function test_lower_number_is_kept(): void {
+        set_config('webhookformat', 'slack', 'tool_siteguardian');
+        set_config('alertqueueage', -1, 'tool_siteguardian');
+        set_config('curlsecurityblockedhosts', '');
+        $this->secret('webhookurl', 'https://example.com/hook');
+        $missing = function (int $count): ?string {
+            $metrics = ['physical' => 0, 'reclaimable' => 0, 'missing' => ['found' => $count]];
+            \tool_siteguardian\audit\snapshot_store::save('storage', $metrics);
+            \curl::mock_response('ok');
+            return alerts::run();
+        };
+        $this->assertSame('1 alerts sent.', $missing(2));
+        $this->assertNull($missing(1));
+        $this->assertSame('1 alerts sent.', $missing(2));
     }
 
     /**

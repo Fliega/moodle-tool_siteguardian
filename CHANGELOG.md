@@ -2,6 +2,33 @@
 
 All notable changes to this plugin are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.1.1 - 2026-12-26
+
+### Fixed
+
+- A plugin with a syntax error, or with a folder that the web server may not open, ended the nightly scan: the parts after it did not
+  run, no message was sent, and the page kept old results without saying so
+- A single part of the scan that fails every night is now reported as old on the overview, in the status check and in the metrics.
+  Before, only the check of files counted
+- A part of the scan that has never succeeded was not mentioned anywhere, and without the check of files the page said for ever that the
+  first scan is still to come. One day after its first attempt, such a part is now named on the overview, in the status check and in messages
+- *Scan now* stopped at the first part that failed. The other parts now run, and the error is shown at the end
+- A task queue around its limit sent "New" and "Solved" in turns every five minutes. It now counts as solved after one hour below the
+  limit
+- Copies for tests kept some data of people: phone numbers and texts of sent text messages, private messages and logs from before
+  Moodle 3.5, the simple search index, authors of files, addresses in badges and PayPal payments, notes on data requests and policies,
+  addresses of private calendars, passwords in presets of settings, notes of teachers about learners, the reasons of exceptions for
+  quizzes, assignments and lessons (these can be about health) and of course requests, conditions of custom reports, and the contacts in
+  the settings. The script also names the folders with old sessions and deleted files, which a copy does not need. If you use a copy that an earlier version has prepared, run
+  `sanitize_for_staging.php` on it again. *Copies for tests* in the operations guide lists what stays
+- After a right was taken away or a missing file was found again, the next new one was not reported, because the lower number was
+  not remembered
+- The forecast for exams left out groups for which only the end or only the beginning of a quiz was changed, or whose end was removed
+- Names of policies such as "p<0.05" were cut when a policy was saved. `policies.php --import` accepts every name that the form accepts;
+  before, one such name kept the whole file from being imported
+- The name of a policy from an imported file was put into the title of a dialogue as HTML, so markup in such a file could run a script
+  in the browser of the administrator who opened its preview
+
 ## 1.1.0
 
 ### Overview

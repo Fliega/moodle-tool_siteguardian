@@ -289,9 +289,13 @@ class advisor {
         if ($delivery && !$delivery['ok']) {
             $findings[] = new finding('webhook_failed', finding::WARNING, ['time' => userdate($delivery['time'])]);
         }
-        $latest = snapshot_store::latest('storage');
-        if ($latest && $latest['timecreated'] < time() - 3 * DAYSECS) {
-            $findings[] = new finding('scan_old', finding::WARNING, ['time' => userdate($latest['timecreated'])]);
+        $overdue = array_keys(snapshot_store::overdue());
+        if ($overdue) {
+            $findings[] = new finding('scan_missing', finding::WARNING, ['parts' => implode(', ', $overdue)]);
+        }
+        $oldest = snapshot_store::oldest();
+        if ($oldest && $oldest < time() - 3 * DAYSECS) {
+            $findings[] = new finding('scan_old', finding::WARNING, ['time' => userdate($oldest)]);
         }
         return $findings;
     }

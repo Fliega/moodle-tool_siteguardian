@@ -212,7 +212,12 @@ class plugin_scanner {
      */
     public static function privacy(string $component): string {
         $class = \core_privacy\manager::get_provider_classname_for_component($component);
-        if (!class_exists($class)) {
+        try {
+            if (!class_exists($class)) {
+                return 'none';
+            }
+        } catch (\Throwable $e) {
+            // A file with a syntax error. One broken plugin must not end the check of all others.
             return 'none';
         }
         if (is_subclass_of($class, \core_privacy\local\metadata\null_provider::class)) {

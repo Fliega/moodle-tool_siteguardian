@@ -36,7 +36,8 @@ class policy_form extends \core_form\dynamic_form {
         $form->setType('id', PARAM_INT);
 
         $form->addElement('text', 'name', get_string('policy_name', 'tool_siteguardian'), ['size' => 50, 'maxlength' => 255]);
-        $form->setType('name', PARAM_TEXT);
+        // Not PARAM_TEXT, which cuts a name such as "p<0.05". Every output escapes the name.
+        $form->setType('name', PARAM_RAW_TRIMMED);
         $form->addRule('name', null, 'required', null, 'client');
 
         $form->addElement('select', 'policytype', get_string('policy_type', 'tool_siteguardian'), [

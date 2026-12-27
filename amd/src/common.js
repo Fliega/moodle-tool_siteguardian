@@ -162,6 +162,18 @@ export const reload = () => {
 export const toast = async(name, values = null) => addToast(await getString(name, COMPONENT, values));
 
 /**
+ * Text for the title of a dialogue, which takes HTML. Names of policies come from people and from files.
+ *
+ * @param {String} text
+ * @return {String}
+ */
+export const plain = (text) => {
+    const span = document.createElement('span');
+    span.textContent = text;
+    return span.innerHTML;
+};
+
+/**
  * Shows what would be changed.
  *
  * @param {Object} args Arguments of the web service
@@ -192,11 +204,11 @@ export const preview = async(args, title, confirmation, note = '') => {
     const canconfirm = confirmation && (result.total > 0 || confirmation === 'switchon');
     const body = Templates.render(`${COMPONENT}/preview`, context);
     if (!canconfirm) {
-        await ModalCancel.create({title, body, show: true, removeOnClose: true});
+        await ModalCancel.create({title: plain(title), body, show: true, removeOnClose: true});
         return '';
     }
     const modal = await ModalSaveCancel.create({
-        title,
+        title: plain(title),
         body,
         large: true,
         removeOnClose: true,

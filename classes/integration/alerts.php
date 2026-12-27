@@ -35,11 +35,17 @@ class alerts {
     /** @var string[] Findings that somebody should hear about at once. The others wait on the overview */
     private const RULES = [
         'queue_age', 'queue_depth', 'stale_locks', 'failing_tasks', 'missing_files', 'open_roles', 'new_rights', 'rights_drift',
-        'config_drift', 'cache_unreachable', 'cache_local', 'plugin_risk', 'exam_load', 'scan_old',
+        'config_drift', 'cache_unreachable', 'cache_local', 'plugin_risk', 'exam_load', 'scan_old', 'scan_missing',
     ];
 
     /** @var string[] Every single one more is reported. Others have to double, because queues go up and down */
     private const STRICT = ['open_roles', 'new_rights', 'rights_drift', 'missing_files'];
+
+    /** @var string[] Findings that go up and down within minutes */
+    private const MOVING = ['queue_age', 'queue_depth'];
+
+    /** @var int Seconds without a moving finding after which it counts as solved */
+    private const QUIET = HOURSECS;
 
     /**
      * Sends what is due.
@@ -56,8 +62,13 @@ class alerts {
         }
         try {
             $state = json_decode((string) get_config('tool_siteguardian', 'alertstate'), true) ?: [];
+            $before = $state;
             [$events, $state] = self::changes(self::open(advisor::current()), $state, time());
             if (!$events) {
+                // A number that went down counts from there the next time.
+                if ($state !== $before) {
+                    set_config('alertstate', json_encode($state), 'tool_siteguardian');
+                }
                 return null;
             }
             $result = webhook::send($events);
@@ -106,6 +117,7 @@ class alerts {
         $repeat = config::number('alertrepeat') * HOURSECS;
         foreach ($open as $key => ['finding' => $finding, 'count' => $count, 'mark' => $mark]) {
             $before = $state[$key] ?? null;
+            unset($state[$key]['gone']);
             $strict = in_array($finding->rule, self::STRICT, true);
             // An exam is announced once. Its number of learners changes all the time.
             $once = isset($finding->values['key']);
@@ -126,6 +138,13 @@ class alerts {
         }
         foreach (array_diff_key($state, $open) as $key => $before) {
             [$rule] = explode(':', $key);
+            if (in_array($rule, self::MOVING, true)) {
+                // A queue around its limit would else be new and solved in turns, every five minutes.
+                $state[$key]['gone'] ??= $now;
+                if ($now - $state[$key]['gone'] < self::QUIET) {
+                    continue;
+                }
+            }
             if ($rule === $key && isset(rules::RULES[$rule])) {
                 $events[] = self::event(new finding($rule, $before['level']), 'solved');
                 unset($state[$key]);

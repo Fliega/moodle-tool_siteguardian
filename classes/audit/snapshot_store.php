@@ -76,6 +76,59 @@ class snapshot_store {
     }
 
     /**
+     * Notes since when a scan waits for its first result. Called at the start of the nightly scan.
+     */
+    public static function remember_waiting(): void {
+        $known = self::waiting();
+        $waiting = [];
+        foreach (scan_runner::names() as $name) {
+            if (!self::latest($name)) {
+                $waiting[$name] = $known[$name] ?? time();
+            }
+        }
+        set_config('scanwaiting', json_encode($waiting), 'tool_siteguardian');
+    }
+
+    /**
+     * Scans that have never succeeded although a day has passed since the nightly scan tried them first.
+     *
+     * @return int[] Time of the first attempt by name
+     */
+    public static function overdue(): array {
+        return array_filter(
+            self::waiting(),
+            fn($time, $name) => $time < time() - DAYSECS && in_array($name, scan_runner::names(), true) && !self::latest($name),
+            ARRAY_FILTER_USE_BOTH
+        );
+    }
+
+    /**
+     * What remember_waiting() has noted.
+     *
+     * @return int[] Time by name
+     */
+    private static function waiting(): array {
+        return (array) json_decode((string) get_config('tool_siteguardian', 'scanwaiting'), true);
+    }
+
+    /**
+     * Time from which on all results are at least as new. One scan that fails every night leaves an old result behind.
+     *
+     * @param bool $overdue True to count a scan that has never succeeded from its first attempt on
+     * @return int|null Null if no scan ever ran
+     */
+    public static function oldest(bool $overdue = false): ?int {
+        $times = $overdue ? array_values(self::overdue()) : [];
+        foreach (scan_runner::names() as $name) {
+            $latest = self::latest($name);
+            if ($latest) {
+                $times[] = $latest['timecreated'];
+            }
+        }
+        return $times ? min($times) : null;
+    }
+
+    /**
      * The values of the latest result, empty if this scan never ran.
      *
      * @param string $type

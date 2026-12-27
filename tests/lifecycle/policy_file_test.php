@@ -69,6 +69,34 @@ final class policy_file_test extends \tool_siteguardian\siteguardian_testcase {
     }
 
     /**
+     * A name that the form accepts can be exported and imported.
+     *
+     * @dataProvider names
+     * @param string $name
+     */
+    public function test_names_of_the_form(string $name): void {
+        global $DB;
+        $data = ['name' => clean_param($name, PARAM_RAW_TRIMMED), 'policytype' => 'course', 'categoryid' => 0, 'basis' => 'enddate',
+            'inactivedays' => 400, 'maxenrolments' => -1, 'actionstage' => 'archive', 'keepbackups' => 1, 'maxagedays' => 0,
+            'gracedays' => 14];
+        policy::save((object) $data, 0);
+        $text = policy_file::export();
+        $this->assertSame([], (new policy_importer(policy_file::read($text)))->changes());
+        $DB->delete_records(policy::TABLE);
+        (new policy_importer(policy_file::read($text)))->apply(0);
+        $this->assertSame([trim($name)], $DB->get_fieldset(policy::TABLE, 'name'));
+    }
+
+    /**
+     * Names of policies.
+     *
+     * @return array[]
+     */
+    public static function names(): array {
+        return [['Hide p<0.05'], ['<b>Ann</b> & Bob'], ["  Kurse \u{00fc}ber 5 Jahre  "], ['a > b < c'], ['<script>x</script>']];
+    }
+
+    /**
      * A change switches a policy off, "enabled: false" too, and policies that are not in the file stay.
      */
     public function test_changes(): void {

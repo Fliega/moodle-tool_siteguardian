@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 namespace tool_siteguardian\output;
 
+use tool_siteguardian\audit\snapshot_store;
+
 defined('MOODLE_INTERNAL') || die();
 
 require_once(__DIR__ . '/../siteguardian_testcase.php');
@@ -70,6 +72,80 @@ final class dashboard_test extends \tool_siteguardian\siteguardian_testcase {
         ob_start();
         (new \tool_siteguardian\task\daily_hygiene_scan())->execute();
         return ob_get_clean();
+    }
+
+    /**
+     * One part of the nightly scan that fails every time is noticed, although all others are new.
+     */
+    public function test_one_old_part_is_noticed(): void {
+        global $DB;
+        $this->scan();
+        $rules = fn() => array_map(fn($finding) => $finding->rule, \tool_siteguardian\advice\advisor::current());
+        $this->assertNotContains('scan_old', $rules());
+        $old = time() - 4 * DAYSECS;
+        $DB->set_field('tool_siteguardian_snapshots', 'timecreated', $old, ['scantype' => 'upgrade']);
+        \cache_helper::purge_by_definition('tool_siteguardian', 'snapshots');
+        $this->assertContains('scan_old', $rules());
+        $details = (new \tool_siteguardian\check\site_hygiene_check())->get_result()->get_details();
+        $this->assertStringContainsString(userdate($old), $details);
+        $this->assertSame($old, snapshot_store::oldest());
+    }
+
+    /**
+     * A part that has never succeeded is named, but not in the first night.
+     *
+     * @dataProvider parts
+     * @param string $part
+     */
+    public function test_part_that_never_succeeded(string $part): void {
+        global $DB;
+        $rules = fn() => array_column(\tool_siteguardian\advice\advisor::current(), null, 'rule');
+        $check = fn() => (new \tool_siteguardian\check\site_hygiene_check())->get_result();
+        $failed = function (int $ago) use ($part, $DB): void {
+            $this->scan();
+            $DB->delete_records('tool_siteguardian_snapshots', ['scantype' => $part]);
+            \cache_helper::purge_by_definition('tool_siteguardian', 'snapshots');
+            set_config('scanwaiting', json_encode([$part => time() - $ago]), 'tool_siteguardian');
+        };
+        $failed(HOURSECS);
+        $this->assertArrayNotHasKey('scan_missing', $rules());
+        $this->assertStringNotContainsString('never succeeded', $check()->get_details());
+
+        $failed(2 * DAYSECS);
+        $this->assertStringContainsString($part, $rules()['scan_missing']->message());
+        $this->assertSame(\core\check\result::WARNING, $check()->get_status());
+        $this->assertStringContainsString(get_string('rule_scan_missing', 'tool_siteguardian'), $this->render('overview'));
+        $this->assertStringContainsString($part, $check()->get_details());
+        $metrics = \tool_siteguardian\integration\metrics::collect();
+        $this->assertEqualsWithDelta(time() - 2 * DAYSECS, $metrics['last_scan_timestamp_seconds'][0][1], 60);
+
+        \tool_siteguardian\audit\scan_runner::run($part);
+        $this->assertArrayNotHasKey('scan_missing', $rules());
+    }
+
+    /**
+     * Parts of the scan: the one that the whole page depends on, and another.
+     *
+     * @return array[]
+     */
+    public static function parts(): array {
+        return [['storage'], ['upgrade']];
+    }
+
+    /**
+     * The nightly scan remembers since when a part waits for its first success.
+     */
+    public function test_waiting_parts_are_remembered(): void {
+        $waiting = fn() => json_decode((string) get_config('tool_siteguardian', 'scanwaiting'), true);
+        snapshot_store::remember_waiting();
+        $this->assertSame(\tool_siteguardian\audit\scan_runner::names(), array_keys($waiting()));
+        $first = ['storage' => time() - DAYSECS, 'gone' => 5];
+        set_config('scanwaiting', json_encode($first), 'tool_siteguardian');
+        snapshot_store::save('upgrade', []);
+        snapshot_store::remember_waiting();
+        $this->assertSame($first['storage'], $waiting()['storage']);
+        $this->assertArrayNotHasKey('upgrade', $waiting());
+        $this->assertArrayNotHasKey('gone', $waiting());
     }
 
     /**

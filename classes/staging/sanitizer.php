@@ -37,14 +37,17 @@ class sanitizer {
     /** @var int Rows that are changed at once */
     private const BATCH = 10000;
 
-    /** @var string[] Tables that are emptied: sessions, keys, devices, and queues and logs with names in them */
+    /** @var string[] Tables that are emptied: sessions, keys, devices, messages, the search index, queues and logs with names */
     private const EMPTY = [
-        'auth_lti_linked_login', 'auth_oauth2_linked_login', 'badge_backpack', 'badge_backpack_oauth2', 'config_log',
-        'enrol_lti_app_registration', 'enrol_lti_lti2_share_key', 'external_tokens', 'lti_access_tokens',
-        'message_airnotifier_devices', 'message_popup_notifications', 'messageinbound_datakeys', 'messageinbound_messagelist',
-        'mnet_session', 'notifications', 'oauth2_access_token', 'oauth2_refresh_token', 'oauth2_server_client_access_tokens',
-        'oauth2_server_client_auth_codes', 'oauth2_server_client_refresh_tokens', 'oauth2_server_client_secrets',
-        'oauth2_system_account', 'registration_hubs', 'rest_api_tokens', 'sessions', 'task_adhoc', 'task_log', 'tool_mfa',
+        'auth_lti_linked_login', 'auth_oauth2_linked_login', 'badge_backpack', 'badge_backpack_oauth2', 'badge_external',
+        'config_log', 'enrol_lti_app_registration', 'enrol_lti_lti2_share_key', 'events_queue', 'events_queue_handlers',
+        'external_tokens', 'log', 'log_queries', 'lti_access_tokens', 'message', 'message_airnotifier_devices',
+        'message_popup_notifications', 'message_read', 'messageinbound_datakeys', 'messageinbound_messagelist', 'mnet_log',
+        'mnet_session', 'mnet_sso_access_control', 'notifications', 'oauth2_access_token', 'oauth2_refresh_token',
+        'oauth2_server_client_access_tokens', 'oauth2_server_client_auth_codes', 'oauth2_server_client_refresh_tokens',
+        'oauth2_server_client_secrets', 'oauth2_system_account', 'portfolio_instance_user', 'portfolio_mahara_queue',
+        'portfolio_tempdata', 'registration_hubs', 'reportbuilder_user_filter', 'repository_onedrive_access',
+        'rest_api_tokens', 'search_simpledb_index', 'sessions', 'sms_messages', 'task_adhoc', 'task_log', 'tool_mfa',
         'tool_mfa_secrets', 'user_devices', 'user_password_history', 'user_password_resets', 'user_private_key',
     ];
 
@@ -57,6 +60,7 @@ class sanitizer {
     /** @var string[] Tables with settings as name and value */
     private const SETTINGS = [
         'config', 'config_plugins', 'repository_instance_config', 'portfolio_instance_config', 'lti_types_config',
+        'adminpresets_it', 'adminpresets_it_a',
     ];
 
     /** @var string[][] Columns with keys and passwords, by table. An empty address stops grades from being sent to another system */
@@ -79,6 +83,23 @@ class sanitizer {
         'repository_instances' => ['username', 'password'],
     ];
 
+    /** @var string[][] Columns with names, addresses, reasons and notes about people, by table */
+    private const CONTACTS = [
+        'adminpresets' => ['author'],
+        'assign_overrides' => ['reason'],
+        'badge' => ['issuercontact', 'imageauthorname', 'imageauthoremail'],
+        'badge_endorsement' => ['issuername', 'issueremail', 'claimcomment'],
+        'course_request' => ['reason'],
+        'enrol_paypal' => ['business', 'receiver_email', 'memo'],
+        'files' => ['author'],
+        'lesson_overrides' => ['reason'],
+        'oauth2_issuer' => ['systememail'],
+        'quiz_overrides' => ['reason'],
+        'reportbuilder_report' => ['conditiondata'],
+        'tool_dataprivacy_request' => ['comments', 'dpocomment'],
+        'tool_policy_acceptances' => ['note'],
+    ];
+
     /** @var string[] Tables with a switch and an own field for keys */
     private const SERVICES = ['ai_providers', 'payment_gateways', 'sms_gateways'];
 
@@ -90,6 +111,12 @@ class sanitizer {
 
     /** @var string[] Settings that sound like a secret but are needed */
     private const NEEDED = ['siteidentifier', 'siteadmins', 'hashsecret'];
+
+    /** @var string[] Settings with a name of a person or of an account */
+    private const NAMES = ['supportname', 'smtpuser', 'messageinbound_hostuser', 'proxyuser'];
+
+    /** @var string One or more e-mail addresses and nothing else */
+    private const MAIL = '/^\s*[^\s@,;]+@[^\s@,;]+\.[a-z]{2,}([\s,;]+[^\s@,;]+@[^\s@,;]+\.[a-z]{2,})*[\s,;]*$/i';
 
     /** @var string[][] Settings that stop messages and other connections, by plugin */
     private const SWITCHES = [
@@ -134,10 +161,16 @@ class sanitizer {
         global $CFG;
         $this->dryrun = $dryrun;
         yield 'settings: ways out closed' => $this->switches();
-        yield 'settings: secrets emptied' => $this->secrets();
+        yield 'settings: secrets and contacts emptied' => $this->secrets();
         foreach (self::KEYS as $table => $columns) {
             yield "$table: keys and passwords" => $this->update($table, array_fill_keys($columns, ''), '1 = 1', []);
         }
+        foreach (self::CONTACTS as $table => $columns) {
+            yield "$table: names and addresses" => $this->update($table, array_fill_keys($columns, ''), '1 = 1', []);
+        }
+        // Addresses of private calendars contain a key.
+        $calendars = ['url' => '', 'pollinterval' => 0];
+        yield 'event_subscriptions: addresses' => $this->update('event_subscriptions', $calendars, "url <> ''", []);
         foreach (self::SERVICES as $table) {
             yield "$table: switched off" => $this->update($table, ['enabled' => 0, 'config' => '{}'], '1 = 1', []);
         }
@@ -151,6 +184,9 @@ class sanitizer {
         $texts = array_fill_keys(['subject', 'fullmessage', 'fullmessagehtml', 'smallmessage'], 'Text removed');
         $texts['customdata'] = null;
         yield 'messages: texts' => $this->update('messages', $texts, '1 = 1', []);
+        // Notes that teachers write about learners.
+        $texts = array_fill_keys(['subject', 'summary', 'content'], 'Text removed');
+        yield 'post: notes about people' => $this->update('post', $texts, "module = 'notes'", []);
         yield 'logstore_standard_log: details' => $this->update('logstore_standard_log', ['other' => 'null'], '1 = 1', []);
         foreach ($this->address_columns() as [$table, $column]) {
             yield "$table: IP addresses" => $this->update($table, [$column => '0.0.0.0'], "$column IS NOT NULL", []);
@@ -190,13 +226,16 @@ class sanitizer {
     }
 
     /**
-     * Empties passwords, tokens and keys in the settings of Moodle, of plugins, and of tools and repositories.
+     * Empties passwords, tokens, keys, e-mail addresses and the name of the contact in the settings of Moodle, of plugins, and of
+     * tools and repositories. Moodle needs a sender, so this one gets the default of the copy.
      *
      * @return int
      */
     private function secrets(): int {
-        global $DB;
+        global $CFG, $DB;
         $count = 0;
+        $sender = 'noreply@' . get_host_from_url($CFG->wwwroot);
+        $sender = validate_email($sender) ? $sender : 'noreply' . self::DOMAIN;
         foreach (self::SETTINGS as $table) {
             if (!$DB->get_manager()->table_exists($table)) {
                 continue;
@@ -206,10 +245,13 @@ class sanitizer {
                 $value = (string) $record->value;
                 $isvolatile = redactor::is_volatile($record->plugin ?? '', $record->name, $value);
                 $isneeded = in_array($record->name, self::NEEDED, true) || $isvolatile;
-                if ($value !== '' && !$isneeded && redactor::is_secret($record->name, $value)) {
+                $iscontact = in_array($record->name, self::NAMES, true) || preg_match(self::MAIL, $value);
+                $new = $record->name === 'noreplyaddress' ? $sender : '';
+                $isprivate = $iscontact || redactor::is_secret($record->name, $value);
+                if (!in_array($value, ['', $new], true) && !$isneeded && $isprivate) {
                     $count++;
                     if (!$this->dryrun) {
-                        $DB->set_field($table, 'value', '', ['id' => $record->id]);
+                        $DB->set_field($table, 'value', $new, ['id' => $record->id]);
                     }
                 }
             }
@@ -341,6 +383,31 @@ class sanitizer {
             }
         }
         sort($found);
+        return $found;
+    }
+
+    /**
+     * Folders of the data folder that hold files with names of people and that a copy does not need.
+     *
+     * @return string[]
+     */
+    public static function personal_folders(): array {
+        global $CFG;
+        $found = [];
+        foreach (['sessions', 'temp', 'trashdir'] as $folder) {
+            $path = "$CFG->dataroot/$folder";
+            $files = is_readable($path) ? new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($path, \FilesystemIterator::SKIP_DOTS),
+                \RecursiveIteratorIterator::LEAVES_ONLY,
+                \RecursiveIteratorIterator::CATCH_GET_CHILD
+            ) : [];
+            foreach ($files as $file) {
+                if ($file->isFile() && $file->getSize()) {
+                    $found[] = $folder;
+                    break;
+                }
+            }
+        }
         return $found;
     }
 

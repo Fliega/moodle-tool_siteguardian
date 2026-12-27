@@ -88,12 +88,12 @@ class dashboard implements \renderable, \templatable {
 
     #[\Override]
     public function export_for_template(renderer_base $output): array {
-        $latest = snapshot_store::latest('storage');
+        $latest = snapshot_store::latest('storage') || snapshot_store::overdue();
         $class = self::TABS[$this->tab];
         $context = \core\context\system::instance();
         return [
             'version' => (string) get_config('tool_siteguardian', 'version'),
-            'scanned' => $latest ? userdate($latest['timecreated']) : '',
+            'scanned' => $latest ? userdate(snapshot_store::oldest() ?? snapshot_store::oldest(true)) : '',
             'hasscan' => (bool) $latest,
             'scans' => implode(',', scan_runner::names()),
             'where' => $this->where((bool) $latest),

@@ -54,7 +54,7 @@ class redactor {
         . '|_?id|_?modified|interval|start|finish)?(_\w+)?$|timelast|notifylast|cursor|lastcron|heartbeat/i';
 
     /** @var string[] What this plugin remembers for itself */
-    private const OWN = ['missingcursor', 'alertedroles', 'alertstate', 'lastdelivery', 'lasttest', 'instanceuuid'];
+    private const OWN = ['missingcursor', 'alertedroles', 'alertstate', 'lastdelivery', 'lasttest', 'instanceuuid', 'scanwaiting'];
 
     /** @var string Key of the fingerprints */
     private readonly string $key;
