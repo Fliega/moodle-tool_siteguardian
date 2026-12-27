@@ -113,19 +113,52 @@ payments, grades to other systems) and changes the old address in texts. It refu
 
 Set the address and the variable on the real site **before** you need them.
 
-Sent text messages, notifications, old logs and the simple search index are emptied. If the copy uses the simple search, fill it again
-with `php search/cli/indexer.php --reindex`.
+Copy the data folder without `cache`, `localcache`, `sessions`, `temp` and `trashdir`. Files of old sessions and deleted files hold
+names of people. The script names these folders if there is something in them.
 
-These things stay, and can hold names or other personal data. The copy still needs protection:
+If the script was stopped, run it again. It closes the ways out first, and the dashboard warns until it has finished once. A site with
+100,000 rows in each of the largest tables took 14 seconds and 51 MB of memory.
 
-- Files, posts, chats, submissions, answers, comments, feedback on grades, entries in databases, glossaries and wikis, drafts of
-  the editor, questions to an AI service and its answers
-- Names of groups, conversations, blogs, news feeds and calendar entries, and their descriptions and places
-- Badges and evidence of competencies, with names and links that people entered themselves
-- Payments and the result of a payment, but not the notes and e-mail addresses of PayPal
-- Ids of people at other systems (`enrol_lti_users`, `enrol_lti_lti2_user_result`), without the keys that belong to them
-- Names of files in the list of infected files, and names of courses in the recycle bin
-- Tables of additional plugins, except for columns with IP addresses. The script names the columns that you should look at
+What changes for those who use the copy:
+
+- Only the people in `--allowlist-users` can log in. They keep names, addresses and passwords.
+- The simple search is empty until `php search/cli/indexer.php --reindex` has run.
+- Conditions of custom reports are empty, because they hold names. These reports show all rows until somebody sets the conditions again.
+- The contacts in the settings are empty (support, issuer of badges, PayPal, every setting that holds only e-mail addresses), and
+  the sender of mails is `noreply@` with the address of the copy. Settings in `config.php` win: change them there.
+- Imported calendars are not updated any more.
+
+### What stays
+
+These things stay, because the copy could not be used for tests without them, or because a script cannot tell a name from other
+text. They can hold names and other personal data, so the copy still needs protection.
+
+| What | Why it stays |
+| --- | --- |
+| Files and their names, also backups of courses, infected files in the list, and files in the content bank | Courses do not work without them |
+| Posts, comments, blogs, submissions, chats, entries in databases, glossaries and wikis, drafts of the editor, texts of a workshop | Contents of the courses |
+| Answers in quizzes, lessons, surveys, feedback, SCORM and H5P, also in the statistics of questions | Needed to test attempts, grading and reports |
+| Feedback on grades, remarks in rubrics and marking guides, comments on submissions, evidence of competencies with notes and links | Needed to test grading |
+| Requests to an AI service with the answers | Part of the AI reports, without the name of the person |
+| Names and descriptions of courses, sections, groups, cohorts, roles, tags, learning plans, conversations, calendar entries (with the place), calendars, reports, policies and course requests | Structure of the site, normally without names of people |
+| Texts and custom fields of courses, blocks and profile field definitions | Contents, can name a contact |
+| Badges with name, message, description, and the name and web address of the issuer | Usually an organisation |
+| Addresses of news feeds, external blogs, web links, recordings, and tools (LTI, MNet, OAuth 2, repositories) without their keys | Needed to set the tools up again |
+| Payments with amount and result, transaction numbers of PayPal | Needed to test enrolment with a fee |
+| Ids of people at LTI platforms (`enrol_lti_users`, `enrol_lti_lti2_user_result`) and of badges elsewhere | Without the keys they lead nowhere |
+| Ids of people, times, and which page was opened, in the log, in statistics and in predictions | The names behind them are gone |
+| Preferences without mail, phone, SMS, token or secret in their name | Settings of the page, normally no names |
+| Settings that hold more than an e-mail address, such as texts, server names and the name of the issuer of badges | Needed to run the site |
+| Names in the list of admin presets, comments on them, and logs of backups, conversions and upgrades | Technical texts |
+| Tables of additional plugins, except for columns with IP addresses | The script does not know them, and names columns to look at |
+
+### Connections
+
+E-mail, messages to phones, webhooks of this plugin, SMS, AI and payments are off. Two things are left:
+
+- Moodle still fetches public lists, such as available updates and H5P content types. The requests hold the address of the copy.
+- An additional plugin that keeps the address and the key of another system in an own table can still write to it. Switch such
+  connections off, or block outgoing requests of the copy in the firewall. This is the safest way.
 
 ## Upgrades
 

@@ -138,6 +138,17 @@ Make the cause, press *Scan now*, look for the finding, take the cause away, sca
   outside of the texts that `docs/OPERATIONS.md` names. (Auto: `staging_copy_test`)
 - [ ] TP-75 `archive_logs.php --months=12 --execute`, then `--verify`. The rows are in the files, and only older ones left the table.
   (Auto: `log_archive_test`)
+- [ ] TP-76 Before the cleaning, give a learner an exception in a quiz with the reason "in hospital", write a note about them, build a custom
+  report with the condition "First name contains Ann", and enter a support contact and a PayPal address. After the cleaning none of
+  these texts is in a dump of the database. The report opens and shows everybody, and *Support contact* is empty. (Auto:
+  `staging_copy_test`)
+- [ ] TP-77 Stop the script with Ctrl+C after two seconds. `noemailever` is 1 already, and the dashboard warns that the copy still holds
+  the real people. Start it again: it ends with 0, and the warning is gone.
+- [ ] TP-78 On the cleaned copy, log in as administrator, manager, teacher and as a learner with an open quiz attempt, all from
+  `--allowlist-users`. Course, attempt, gradebook, messages, calendar, badges and the pages of the administration open. Nobody else can
+  log in with the old password.
+- [ ] TP-79 On the cleaned copy, post in a forum, send a message, and run cron. The mail catcher stays empty. With a proxy that notes all
+  requests, only public lists are asked for (updates, H5P content types), and no private calendar, webhook or AI service.
 
 ## Real test
 
@@ -160,6 +171,7 @@ nobody uses. The script of the setup makes the first and the failed tasks; more 
 | Slowest page | 0.9 s | 3 s |
 | Metrics address | 0.1 s | 1 s |
 | Largest memory of the scan | 54 MB | 256 MB |
+| Copy for tests: 41 additional plugins, 320 people, 100,000 rows each in messages, notifications, text messages, log, files, preferences and task log, 300,000 in the search index | 14 s, 51 MB | 10 min, 256 MB |
 
 Moodle 5.3.2, PHP 8.3, PostgreSQL 18, everything on one computer.
 

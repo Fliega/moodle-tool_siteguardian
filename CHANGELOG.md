@@ -17,7 +17,9 @@ All notable changes to this plugin are listed here. Versions follow [semantic ve
   limit
 - Copies for tests kept some data of people: phone numbers and texts of sent text messages, private messages and logs from before
   Moodle 3.5, the simple search index, authors of files, addresses in badges and PayPal payments, notes on data requests and policies,
-  addresses of private calendars, and passwords in presets of settings. If you use a copy that an earlier version has prepared, run
+  addresses of private calendars, passwords in presets of settings, notes of teachers about learners, the reasons of exceptions for
+  quizzes, assignments and lessons (these can be about health) and of course requests, conditions of custom reports, and the contacts in
+  the settings. The script also names the folders with old sessions and deleted files, which a copy does not need. If you use a copy that an earlier version has prepared, run
   `sanitize_for_staging.php` on it again. *Copies for tests* in the operations guide lists what stays
 - After a right was taken away or a missing file was found again, the next new one was not reported, because the lower number was
   not remembered

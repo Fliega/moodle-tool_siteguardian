@@ -204,7 +204,8 @@ final class staging_copy_test extends \tool_siteguardian\siteguardian_testcase {
             'search_simpledb_index' => ['docid' => 'x', 'itemid' => $userid, 'title' => 'Zebraqfirst', 'content' => 'x',
                 'contextid' => 1, 'areaid' => 'core_user-user', 'type' => 1, 'courseid' => 1, 'modified' => 1],
             'badge_external' => ['backpackid' => 1, 'collectionid' => 1, 'assertion' => $mail],
-            'badge_endorsement' => ['badgeid' => 1, 'issuername' => 'Zebraqlast', 'issuerurl' => 'x', 'issueremail' => $mail],
+            'badge_endorsement' => ['badgeid' => 1, 'issuername' => 'Zebraqlast', 'issuerurl' => 'x', 'issueremail' => $mail,
+                'claimcomment' => 'Zebraqname was there'],
             'enrol_paypal' => ['business' => $mail, 'receiver_email' => $mail, 'receiver_id' => 'x', 'item_name' => 'x',
                 'userid' => $userid, 'memo' => 'From Zebraqfirst', 'tax' => '', 'option_name1' => '', 'option_selection1_x' => '',
                 'option_name2' => '', 'option_selection2_x' => '', 'payment_status' => '', 'pending_reason' => '',
@@ -224,12 +225,56 @@ final class staging_copy_test extends \tool_siteguardian\siteguardian_testcase {
             'portfolio_instance_user' => ['instance' => 1, 'userid' => $userid, 'name' => 'token', 'value' => 'zebraqsecret'],
             'repository_onedrive_access' => ['timemodified' => 1, 'timecreated' => 1, 'usermodified' => $userid,
                 'permissionid' => 'zebraq', 'itemid' => 'x'],
+            'quiz_overrides' => ['quiz' => 1, 'userid' => $userid, 'reason' => 'Zebraqname is in hospital'],
+            'assign_overrides' => ['assignid' => 1, 'userid' => $userid, 'reason' => 'Zebraqname is in hospital'],
+            'lesson_overrides' => ['lessonid' => 1, 'userid' => $userid, 'reason' => 'Zebraqname is in hospital'],
+            'course_request' => ['fullname' => 'x', 'shortname' => 'x', 'summary' => '', 'reason' => 'Call Zebraqname',
+                'category' => 0, 'requester' => $userid, 'password' => ''],
+            'post' => ['module' => 'notes', 'userid' => $userid, 'courseid' => 1, 'subject' => 'Zebraqname',
+                'summary' => 'Zebraqname', 'content' => 'Zebraqname is often ill', 'uniquehash' => 'x', 'publishstate' => 'site'],
             'reportbuilder_user_filter' => ['filterdata' => '{"user:lastname_value":"Zebraqlast"}'],
         ];
         foreach (array_intersect_key($rows, array_flip($DB->get_tables())) as $table => $row) {
             $DB->insert_record($table, (object) ($row + ['timecreated' => 1]));
         }
         $DB->set_field('oauth2_issuer', 'systememail', $mail);
+        foreach (['supportemail', 'noreplyaddress', 'badges_defaultissuercontact', 'divertallemailsto'] as $name) {
+            set_config($name, $mail);
+        }
+        foreach (['supportname', 'messageinbound_hostuser'] as $name) {
+            set_config($name, 'Zebraqfirst Zebraqlast');
+        }
+        set_config('paypalbusiness', $mail, 'enrol_paypal');
+        set_config('recipients', "$mail, zebraqother@example.com", 'local_example');
+    }
+
+    /**
+     * A report whose conditions were emptied opens, and Moodle works without the contacts in the settings.
+     */
+    public function test_reports_and_contacts(): void {
+        global $CFG, $DB, $OUTPUT, $PAGE;
+        $this->getDataGenerator()->create_user(['firstname' => 'Zebraqfirst']);
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_reportbuilder');
+        $report = $generator->create_report(['name' => 'People', 'source' => \core_user\reportbuilder\datasource\users::class]);
+        $generator->create_condition(['reportid' => $report->get('id'), 'uniqueidentifier' => 'user:firstname']);
+        $instance = \core_reportbuilder\manager::get_report_from_persistent($report);
+        $instance->set_condition_values(['user:firstname_operator' => 2, 'user:firstname_value' => 'Zebraqfirst']);
+        foreach (['supportemail', 'noreplyaddress', 'badges_defaultissuercontact'] as $name) {
+            set_config($name, 'zebraqmail@example.com');
+        }
+
+        iterator_to_array((new sanitizer([get_admin()->username]))->run(false, []));
+        $this->assertStringNotContainsString('Zebraq', json_encode($DB->get_records('reportbuilder_report')));
+        \core_reportbuilder\manager::reset_caches();
+        $PAGE->set_url('/');
+        $report = \core_reportbuilder\local\models\report::get_record(['id' => $report->get('id')]);
+        $page = new \core_reportbuilder\output\custom_report($report, false);
+        $html = $page->export_for_template($PAGE->get_renderer('core_reportbuilder'))->table;
+        $this->assertStringContainsString('person-', $html);
+
+        $this->assertTrue(validate_email(\core_user::get_noreply_user()->email));
+        $this->assertSame(\core_user::get_noreply_user()->email, \core_user::get_support_user()->email);
+        $this->assertStringNotContainsString('zebraq', $OUTPUT->supportemail());
     }
 
     /**
@@ -288,6 +333,24 @@ final class staging_copy_test extends \tool_siteguardian\siteguardian_testcase {
         iterator_to_array((new sanitizer([]))->run(false, ['https://moodle.example.edu']), false);
         $this->assertStringContainsString($CFG->wwwroot . '/x', $DB->get_field('course', 'summary', ['id' => $course->id]));
         $this->assertSame('https://moodle.example.edu', guard::production()[0]);
+    }
+
+    /**
+     * Folders with old sessions or deleted files are named, empty ones are not.
+     */
+    public function test_personal_folders(): void {
+        global $CFG;
+        foreach (['sessions', 'trashdir'] as $folder) {
+            make_writable_directory("$CFG->dataroot/$folder/a/b");
+        }
+        file_put_contents("$CFG->dataroot/sessions/sess_x", '');
+        $this->assertSame([], array_intersect(['sessions', 'trashdir'], sanitizer::personal_folders()));
+        file_put_contents("$CFG->dataroot/sessions/sess_x", 'x');
+        file_put_contents("$CFG->dataroot/trashdir/a/b/x", 'x');
+        $found = array_values(array_intersect(['sessions', 'trashdir'], sanitizer::personal_folders()));
+        unlink("$CFG->dataroot/sessions/sess_x");
+        unlink("$CFG->dataroot/trashdir/a/b/x");
+        $this->assertSame(['sessions', 'trashdir'], $found);
     }
 
     /**
