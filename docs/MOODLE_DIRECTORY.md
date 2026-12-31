@@ -1,4 +1,4 @@
-# Listing for the Moodle plugins directory
+# Listing for the Moodle Marketplace
 
 ## Name
 
@@ -6,108 +6,73 @@ Site Guardian
 
 ## Short summary
 
-Moodle admin tool for site health: free disk space, retire old courses, check plugins and settings before an upgrade, forecast exam load, review rights and failed tasks, and send metrics to Prometheus. For Moodle 4.5 to 5.3.
+Moodle admin tool for site health: find what fills the disk, archive or delete old courses safely, check plugins before an upgrade, see failed tasks, exam load and risky rights in one list. For Moodle 4.5 to 5.3.
 
 ## Description
 
-Every night Site Guardian checks files, courses, plugins, settings, the database, caches, scheduled tasks and roles. The overview shows the state of every area and one list of next steps, the most urgent first. Each entry says why it matters and leads to the page where it is solved. You decide what happens: nothing is deleted without a preview.
+"The disk is full."
 
-### Questions it answers
+"With what?"
 
-- The disk is filling up. Which files take the space, and which of them does nobody need?
-- Hundreds of courses ended long ago. Which ones can be hidden or deleted, and who should be told first?
-- An upgrade is coming. Which additional plugins are still used, and which are not ready for the new version?
-- Cron reports hundreds of failures. How many different problems are behind them?
-- Who has manager rights on this site, and do these people still log in?
-- Which settings were changed since we last checked them?
-- How many learners will be in quizzes at the same time this week?
+"Old backups, I think. And some courses from 2019. Can we delete them?"
 
-### Free disk space
+"Does anybody still use them?"
 
-The Files page shows space by area and file type. After a preview, you can remove draft files that were left behind, expired items in the recycle bin, and database entries whose file is gone. Policies for course backups decide how many backups of each course stay and for how long.
+Silence.
 
-### Course retention in steps
+If you look after a Moodle site, you have had this conversation. Site Guardian gives you the answers before somebody asks. It is a tool for administrators. Every night it goes through files, courses, plugins, settings, scheduled tasks and rights, and in the morning you find one list under Site administration > Server. The most urgent thing is at the top, with the reason and a link to the page where you solve it.
 
-A policy looks at the category, end date, last visit, creation date and number of enrolments of a course. It then does one of three things:
+Looking changes nothing. It cleans up only when you say so, after a preview.
 
-1. Archive: the course is hidden and tagged.
-2. Tell teachers: they get a message with the planned date.
-3. Delete: the content is backed up, teachers are told, and at least seven days pass. If anyone opens the course in this time, it stays.
+**How an old course leaves**
 
-Suggested policies can be added with one click. They stay off until you have seen the preview and switched them on.
+Take a course that ended on 30 June 2024, with the policies the plugin suggests. At the end of December 2024 it is hidden. A year later its teachers get a message, and a backup of the content is made. At the end of June 2026, two years after the end, it is deleted. If anybody except an administrator opens it after the message, it stays. If the backup fails, it stays too.
 
-The backup made before a deletion contains the course content, but no work, grades or other data of learners. Check your institution's rules on keeping records before you switch on a deletion policy.
+There are always at least seven days between the message and the deletion, normally 14. All these policies are switched off when you add them, and you see which courses they would touch before you switch one on.
 
-### Upgrade check and configuration
+**Read this before you delete anything**
 
-For each additional plugin, you see how often it is used, which Moodle versions its developers declare, whether an update is waiting, and whether its database tables differ from its definition. The page also compares your server with the requirements of the Moodle version you choose.
+A deleted course comes back only from its backup, and this backup has no work and no grades of students. Check how long you have to keep such records. Have your own backup of database and files first. And if you uninstall the plugin, backups it kept in the file storage of Moodle go with it. You can keep them in a folder of a File system repository instead.
 
-You can approve the present configuration once. After that, the page lists settings, roles, web services and login methods that differ from it. It also shows whether caches and locks are slow or not shared by all servers, and how large the database and its log have become.
+**Other mornings**
 
-### Exam load
+Before an upgrade, it lists every additional plugin: is it used, does it say it supports the new version, do its tables look right? "Ready" means only that the developer says so. Try the upgrade on a copy.
 
-The Exams page shows how many learners can be in quizzes at the same time in the next 72 hours. If a time is above the limit you set, administrators get a message a day before. The number is the highest possible one; usually fewer learners come.
+When cron reports hundreds of failures, the same error is shown once, with a number. Often there are only two or three real problems.
 
-### For server administrators
+It also shows who can take over the site, what is new there since you last looked, and how many students could be in quizzes at the same time in the next 72 hours. The last figure is the highest possible one. Usually fewer come.
 
-Command line scripts cover the work around an upgrade and the operation of a site:
+**On the command line**
 
-- Check a site in a build pipeline, with exit codes and results as SARIF, GitHub annotations or JSON
-- Do an upgrade in the right order: checks, waiting for running tasks, maintenance mode, upgrade, checks again. If a check after the upgrade fails, the site stays closed
-- Move old log entries into compressed files with checksums
-- Turn a copy of the site into one for tests: names, addresses, passwords and keys are removed and outgoing mail is switched off. Files and texts of people, such as forum posts, stay in the copy
-- Export and import policies. Imported ones stay off until somebody approves them
+There are scripts to check a site before an upgrade, to do the upgrade in the right order, and to turn a copy into a test site without names, passwords and outgoing mail. Texts and files of people stay in such a copy, so it is still confidential.
 
-Metrics for Prometheus and messages to Slack, Microsoft Teams or an own program are available and switched off at first.
+**Will the scan slow down the site?**
 
-### Security
+On my development machine, a site with 5000 courses and a million log entries took about 5 seconds. These were generated data. I have not tried it with several web servers or with files in object storage, and only in Chrome.
 
-The metrics address needs a token. Messages are signed and are not sent to internal addresses. Release 1.1.1 has 274 unit tests with about 3,360 checks, and 14 browser scenarios. Some attack the plugin, for example with stolen tokens and forged archives; SECURITY.md in the repository lists them. They are tests by the author, not an outside audit.
+**First morning**
 
-### Failed tasks and rights
+Install the plugin, check that cron runs, open the page and choose Scan now. Start with the list of rights and accept it if it is correct. Then look at the files, and leave the courses for last. The tool stands alone and needs no other plugin. Managers can look at it, but only site administrators can change something until you give the right to others.
 
-Repeated errors of scheduled and ad hoc tasks are combined into one entry with a count and a button to try again. Passwords, addresses and names of known users are masked in the list.
+It has nothing to do with other products that have a similar name.
 
-The Rights page lists people with far-reaching capabilities for the whole site or a category, marks what is new since your last review, and shows who has not logged in for 90 days. Site administrators get a message when somebody receives such rights.
+**What it knows about people**
 
-### Who can use it
+It stores the ids of those who ran or approved something and of those whose role was taken away. The Privacy API exports and deletes this. Figures for Prometheus and messages to Slack or Teams are off at first and contain no names.
 
-Managers can open the dashboard by default, but change nothing. Three more capabilities allow changing policies, running cleanups and using the AI explanation. Only site administrators have them until you give them to a role. Teachers and students never see the plugin, except for messages about their own courses.
+An AI provider, if your site has one, can explain a failed task. The end of the log is then sent, only after a click. Addresses, passwords and known names are taken out before, but no filter finds every name. I have not tried this with a real provider.
 
-### Privacy and GDPR
+## Pictures
 
-The plugin works on your own server and needs no account or external service. If you switch on metrics or messages, they contain counts, sizes and versions, but no names of people. It stores user ids only: who ran, approved or changed something, and whose role was removed. For the Rights page, it reads names, user names, roles and last visits from Moodle, but keeps no copy; the reviewed list is saved as keyed hashes. It implements the Moodle Privacy API, so stored data can be exported and deleted.
+The first picture is the header drawing of the README as a still PNG. The others are screenshots of a running Moodle, in this order:
 
-AI is optional, and everything else works without it. If an administrator has set up a provider under Site administration > AI, a person with the right capability can ask it to explain a failed task. Only the end of that log is sent, after a click and after accepting the AI policy. Email and IP addresses, passwords, keys and names of known users are removed first, but a filter cannot recognise every name. Suggestions are only displayed, never carried out.
-
-### Getting started
-
-1. Install the plugin and make sure that cron runs.
-2. Open Site administration > Server > Site Guardian and choose Scan now.
-3. On the Rights page, check the list and accept it.
-4. On the Files page, open a preview and run the cleanups you agree with.
-5. On the Courses page, add the suggested policies, adapt them and preview each one before you switch it on.
-
-### Good to know
-
-- Make a backup of the database and the files of your site before the first deletion.
-- Archived backups in Moodle's own file storage are removed when the plugin is uninstalled. They can be kept in a File system repository instead.
-- Tested on PostgreSQL and MariaDB, Moodle 4.5 to 5.3.
-- Site Guardian is made by an independent developer and is not connected to other products with a similar name.
-
-Use at your own risk.
+1. Site Guardian. A list of four things that need attention, the most urgent first: a cache store that does not answer, new far-reaching rights, failing tasks, and space to free. The last one leads to a preview in which nothing has been deleted yet.
+2. The overview for administrators: ten tiles about upgrade, database, cache, tasks, files and rights, and which of them need attention.
+3. The upgrade page: whether the server and the plugins are ready for a Moodle version, and which points to look at first.
+4. How many learners will take a quiz at the same time in the next days. The hours above the limit are orange.
+5. Rules for old courses: keep one backup, hide, tell the teachers, or delete after a time. Each rule has a preview and is off at first.
+6. The clean-up page for files: old drafts, the recycle bin and course backups, with the space that could be freed.
 
 ## Tags
 
 course retention, site cleanup, disk space, upgrade check, configuration drift, exam load, monitoring, role audit
-
-## Screenshots
-
-| File | Alternative text |
-| --- | --- |
-| `docs/screenshots/overview.png` | Overview with ten key figures, each with its state, and the list of next steps |
-| `docs/screenshots/upgrade.png` | Upgrade page with open points, the result of the last upgrade and the requirements of the server |
-| `docs/screenshots/exams.png` | Chart of expected learners in quizzes over 72 hours, with three hours above the limit |
-| `docs/screenshots/monitoring.png` | Monitoring page with the address for Prometheus and its token |
-| `docs/screenshots/files.png` | Files page with the space in use and the list of cleanups with a preview button |
-| `docs/screenshots/courses.png` | Courses page with retention policies for backups and old courses, each switched on or off |
