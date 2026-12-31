@@ -10,7 +10,7 @@ Moodle admin tool for site health: find what fills the disk, archive or delete o
 
 ## Description
 
-`Admin tool` `admin/tool/siteguardian`
+`Admin tool [admin/tool/siteguardian]`
 
 What fills the disk, which courses can go, and is the site ready for the upgrade? Site Guardian answers in one list for administrators, the most urgent point first. It needs no other plugin and changes nothing by itself.
 
