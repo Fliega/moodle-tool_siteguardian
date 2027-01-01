@@ -2,6 +2,12 @@
 
 All notable changes to this plugin are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.1.3 - 2027-01-01
+
+### Changed
+
+- Every template and stylesheet names its copyright holder and licence, as Moodle asks for. Nothing changes in use.
+
 ## 1.1.2 - 2027-01-01
 
 ### Fixed

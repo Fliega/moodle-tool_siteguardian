@@ -1,3 +1,9 @@
+/**
+ * @package    tool_siteguardian
+ * @copyright  2026 Fliega {@link http://fliega.com}
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 /* Styles of the dashboard. Colours come from the theme, with a fallback for Moodle 4.5, so that dark mode works. */
 .siteguardian {
     --siteguardian-border: var(--bs-border-color, #dee2e6);
