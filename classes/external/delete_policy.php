@@ -27,7 +27,7 @@ use tool_siteguardian\lifecycle\policy;
  * Deletes a policy.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -52,7 +52,8 @@ class delete_policy extends helper {
     public static function execute(int $policyid): array {
         ['policyid' => $policyid] = self::validate_parameters(self::execute_parameters(), ['policyid' => $policyid]);
         self::check('managepolicies');
-        policy::get($policyid)->delete();
+        // Somebody else may have deleted it since the page was opened. That is what this person wanted as well.
+        policy::find($policyid)?->delete();
         return ['deleted' => true];
     }
 

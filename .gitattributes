@@ -16,4 +16,5 @@
 /docs/screenshots/ export-ignore
 /docs/TEST_PLAN.md export-ignore
 /tests/fixtures/real_site.php export-ignore
+/tests/js/ export-ignore
 docs/images/ export-ignore

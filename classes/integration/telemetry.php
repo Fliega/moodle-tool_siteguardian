@@ -27,7 +27,7 @@ use tool_siteguardian\audit\snapshot_store;
  * The summary holds versions, counts and sizes. It has no names, no addresses, no texts and not the address of this site.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

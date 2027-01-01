@@ -72,14 +72,15 @@ It is made by an independent developer and has no connection to other products w
 
 <br>
 
-| What | How much (version 1.1.1) |
+| What | How much (version 1.1.2; the rows marked * were measured with 1.1.1) |
 |---|---|
-| Unit tests | 274 tests with about 3,360 checks on Moodle 5.3 (PostgreSQL and MariaDB) and 3,240 on 4.5 (PostgreSQL) |
-| Browser tests | 14 scenarios with 185 steps in Chrome, among them the accessibility of the pages |
+| Unit tests | 291 tests with 3,701 checks on Moodle 5.3 and 3,607 on 4.5, each with PostgreSQL and MariaDB |
+| Browser tests | 20 scenarios with 268 steps in Chrome on Moodle 4.5 and 5.3, among them the accessibility of the pages |
+| JavaScript tests | 36 tests, also with a server that refuses, hangs or has ended the login |
 | Security | tests that [attack the plugin](SECURITY.md); pages, exports and requests as visitor, student, teacher, manager and administrator |
-| Checks | each cause was created on a running site: the message appeared, and was gone after the solution |
-| Messages | receiver that refuses, redirects, hangs or answers without end; no flood and no repetition |
-| Load | 1,000,000 log rows, 200,000 file entries, 5,000 courses, 30,000 failed tasks: scan in about 5 s with 54 MB, slowest page 0.9 s |
+| Checks * | each cause was created on a running site: the message appeared, and was gone after the solution |
+| Messages * | receiver that refuses, redirects, hangs or answers without end; no flood and no repetition |
+| Load * | 1,000,000 log rows, 200,000 file entries, 5,000 courses, 30,000 failed tasks: scan in about 5 s with 54 MB, slowest page 0.9 s |
 
 Also not tested: a real AI provider, and browsers other than Chrome. The security tests are by the author, not an outside audit, and
 the figures come from generated data on a development machine. The [test plan](docs/TEST_PLAN.md) has all cases.

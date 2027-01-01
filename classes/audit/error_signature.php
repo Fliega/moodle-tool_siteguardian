@@ -22,7 +22,7 @@ namespace tool_siteguardian\audit;
  * Finds the exception in the log of a task, and a form of its message without ids, times and paths.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

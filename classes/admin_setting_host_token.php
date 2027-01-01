@@ -26,7 +26,7 @@ require_once($CFG->libdir . '/adminlib.php');
  * Setting for a token that belongs to one server. The name of that server is kept with it.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

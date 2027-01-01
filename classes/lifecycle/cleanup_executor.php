@@ -24,13 +24,16 @@ use tool_siteguardian\config;
  * Previews cleanups and runs them. This is the only way to run an action, so each one is logged.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class cleanup_executor {
     /** @var int Ids that are written into one entry of the audit log */
     private const LOGGED = 100;
+
+    /** @var int Number of failures whose reasons are kept */
+    private const REASONS = 20;
 
     /**
      * Finds what an action would change and stores that for the confirmation.
@@ -97,7 +100,13 @@ class cleanup_executor {
             throw new \moodle_exception('error_policyoff', 'tool_siteguardian');
         }
         $ids = preview_store::take($token, $name, $policy ? $policy->record->id : 0, $userid);
-        return self::process($name, $policy, $ids, count($ids), $userid);
+        $result = self::process($name, $policy, $ids, count($ids), $userid);
+        foreach ($result->errors as $error) {
+            // The page only says how many failed and refers to the log of the server, because the reason can hold paths.
+            // phpcs:ignore moodle.PHP.ForbiddenFunctions.FoundWithAlternative
+            error_log('Site Guardian: ' . preg_replace('/[\x00-\x1F\x7F]+/', ' ', $error));
+        }
+        return $result;
     }
 
     /**
@@ -106,7 +115,7 @@ class cleanup_executor {
      * @param string $name
      * @param policy|null $policy
      * @param int $limit 0 for the setting
-     * @return \stdClass "done", "failed" and "bytes"
+     * @return \stdClass "done", "failed", "bytes" and "errors", the reasons of the first failures
      */
     public static function run(string $name, ?policy $policy, int $limit): \stdClass {
         return self::process($name, $policy, null, $limit ?: self::limit($policy), 0);
@@ -123,7 +132,7 @@ class cleanup_executor {
      * @return \stdClass
      */
     private static function process(string $name, ?policy $policy, ?array $ids, int $limit, int $userid): \stdClass {
-        $result = (object) ['done' => 0, 'failed' => 0, 'bytes' => 0];
+        $result = (object) ['done' => 0, 'failed' => 0, 'bytes' => 0, 'errors' => []];
         $action = action_factory::create($name, $policy);
         if ($action->needs_choice() && $ids === null) {
             throw new \coding_exception('This action needs a choice');
@@ -176,7 +185,9 @@ class cleanup_executor {
                 $bytes = $action->execute($candidate, $userid);
             } catch (\Throwable $e) {
                 $result->failed++;
-                debugging("$name of {$candidate->id}: " . $e->getMessage(), DEBUG_DEVELOPER);
+                if (count($result->errors) < self::REASONS) {
+                    $result->errors[] = "$name of {$candidate->id}: " . $e->getMessage();
+                }
                 continue;
             }
             $result->bytes += $bytes;

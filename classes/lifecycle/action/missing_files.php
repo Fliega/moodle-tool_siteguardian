@@ -28,7 +28,7 @@ use tool_siteguardian\lifecycle\candidate;
  * If many contents are missing at once, the disk is probably not connected. Then nothing is offered for removal.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

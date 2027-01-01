@@ -22,12 +22,13 @@ use renderer_base;
 use tool_siteguardian\audit\security_scanner;
 use tool_siteguardian\config;
 use tool_siteguardian\lifecycle\action\role_revocation;
+use tool_siteguardian\text;
 
 /**
  * Tab about far-reaching rights. Reads the present state, because snapshots contain no names.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -83,7 +84,7 @@ class tab_security extends tab {
             if (isset($record->capability)) {
                 $rows[] = [
                     'name' => get_string('override', 'tool_siteguardian'),
-                    'role' => self::role($record, $context),
+                    'role' => text::role($record, $context),
                     'place' => $place,
                     'capabilities' => $record->capability,
                     'manageurl' => self::link('/admin/roles/permissions.php', ['contextid' => $context->id]),
@@ -99,7 +100,7 @@ class tab_security extends tab {
                 'profileurl' => self::link('/user/profile.php', ['id' => $record->userid]),
                 'role' => $record->isadmin
                     ? get_string('protection_siteadmin', 'tool_siteguardian')
-                    : self::role($record, $context),
+                    : text::role($record, $context),
                 'place' => $place,
                 'capabilities' => implode(', ', $record->capabilities),
                 'lastseen' => self::date($record->lastseen),

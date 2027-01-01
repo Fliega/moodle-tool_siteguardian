@@ -30,7 +30,7 @@ use tool_siteguardian\integration\webhook;
  * only when all checks have passed. The same command can be started again after a failure.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

@@ -25,7 +25,7 @@ use tool_siteguardian\config;
  * Groups failed tasks by class, exception and message, so that the same problem is shown once.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

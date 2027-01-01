@@ -22,12 +22,13 @@ use tool_siteguardian\advice\rules;
 use tool_siteguardian\drift\config_baseline;
 use tool_siteguardian\drift\config_diff;
 use tool_siteguardian\drift\config_state;
+use tool_siteguardian\text;
 
 /**
  * Common part of the tabs.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -56,7 +57,7 @@ abstract class tab implements \renderable, \templatable {
      * @return string
      */
     protected static function plain(string $name): string {
-        return format_string($name, true, ['context' => \core\context\system::instance(), 'escape' => false]);
+        return text::name($name);
     }
 
     /**
@@ -78,20 +79,6 @@ abstract class tab implements \renderable, \templatable {
      */
     protected static function link(string $path, array $params = []): string {
         return (new \moodle_url($path, $params))->out(false);
-    }
-
-    /**
-     * Name of a role.
-     *
-     * @param \stdClass $record With roleid, rolename, shortname and archetype
-     * @param \context $context
-     * @return string
-     */
-    protected static function role(\stdClass $record, \context $context): string {
-        return html_entity_decode(role_get_name((object) [
-            'id' => $record->roleid, 'name' => $record->rolename, 'shortname' => $record->shortname,
-            'archetype' => $record->archetype,
-        ], $context), ENT_QUOTES);
     }
 
     /**

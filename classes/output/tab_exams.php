@@ -21,12 +21,13 @@ namespace tool_siteguardian\output;
 use renderer_base;
 use tool_siteguardian\audit\exam_forecast;
 use tool_siteguardian\config;
+use tool_siteguardian\text;
 
 /**
  * Tab about quizzes that many learners will take at the same time.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -88,9 +89,8 @@ class tab_exams extends tab {
         foreach ($courses as $id => $count) {
             $course = $DB->get_record('course', ['id' => $id], 'id, fullname');
             if ($course) {
-                $options = ['context' => \core\context\course::instance($id), 'escape' => false];
                 $rows[] = [
-                    'name' => format_string($course->fullname, true, $options),
+                    'name' => text::name($course->fullname, \core\context\course::instance($id)),
                     'count' => $count,
                     'url' => self::link('/mod/quiz/index.php', ['id' => $id]),
                 ];

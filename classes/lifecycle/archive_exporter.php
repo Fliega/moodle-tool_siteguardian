@@ -22,7 +22,7 @@ namespace tool_siteguardian\lifecycle;
  * Makes a backup of a course without any personal data before the course is deleted.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -103,6 +103,25 @@ class archive_exporter {
             $setting->set_status(\base_setting::NOT_LOCKED);
         }
         $setting->set_value(false);
+    }
+
+    /**
+     * Removes a backup that is not needed after all.
+     *
+     * @param int $courseid
+     * @param string $name Name from export()
+     */
+    public static function discard(int $courseid, string $name): void {
+        global $CFG;
+        $folder = (string) get_config('tool_siteguardian', 'archivetarget');
+        if ($folder !== '') {
+            @unlink($CFG->dataroot . '/repository/' . $folder . '/' . clean_filename($name));
+            return;
+        }
+        $file = get_file_storage()->get_file(SYSCONTEXTID, 'tool_siteguardian', self::FILEAREA, $courseid, '/', $name);
+        if ($file) {
+            $file->delete();
+        }
     }
 
     /**

@@ -39,8 +39,13 @@ php admin/tool/siteguardian/tests/fixtures/real_site.php --learners=300 --logs=1
 |---|---|---|
 | Unit tests | `vendor/bin/phpunit --testsuite tool_siteguardian_testsuite` | no failures |
 | One test | `vendor/bin/phpunit --filter test_alerts_do_not_flood` | OK |
-| Browser | `php admin/tool/behat/cli/run.php --tags=@tool_siteguardian` | 14 scenarios passed |
+| Browser | `php admin/tool/behat/cli/run.php --tags=@tool_siteguardian` | 20 scenarios passed |
+| Scripts of the pages | `node --test 'tests/js/*.test.mjs'` in the folder of the plugin, Node.js 22.15 or later, no Moodle needed | no failures |
 | Code | `moodle-plugin-ci phpcs --max-warnings 0`, also `phplint`, `phpmd`, `phpdoc`, `validate`, `savepoints`, `mustache`, `grunt` | no error, no warning |
+
+Where to look first: `tests/lifecycle` has policies, notices, deletions and nights that stop half way, `tests/attack` has rights, connections to
+other servers and upgrades, `tests/js` has the buttons with a server that refuses, hangs or has ended the login, and
+`tests/behat/journeys.feature` has two administrators at work and a login that ends.
 
 ## Short round
 
@@ -87,6 +92,10 @@ Make the cause, press *Scan now*, look for the finding, take the cause away, sca
 - [ ] TP-34 Make the part `upgrade` fail on a new site before its first scan. In the first night nothing is said about it. A day later, the overview and
   *System status* name the part. The same with `storage`: the overview opens and does not promise a first scan. (Auto:
   `test_part_that_never_succeeded`)
+- [ ] TP-35 Change one byte of a file in `siteguardian_archive`, then run the task *archive_logs*. It fails and names the table, and the rows
+  of the other table are moved all the same. (Auto: `interrupted_test::test_log_tables_are_independent`)
+- [ ] TP-36 Switch on two policies and damage one (`actionstage` = `compress` in `tool_siteguardian_policies`). Run *lifecycle_enforcer*. The task
+  fails, its log names the damaged policy, and the other policy has done its work. (Auto: `interrupted_test::test_one_broken_policy`)
 
 ## Messages to a chat or a program
 
@@ -100,6 +109,9 @@ Make the cause, press *Scan now*, look for the finding, take the cause away, sca
 - [ ] TP-45 Two files are missing, one is found, another goes missing. The last one is reported. (Auto:
   `outgoing_test::test_lower_number_is_kept`)
 - [ ] TP-46 Search the message, the log of Moodle and the table `config_plugins` for the address and the secret: only encrypted.
+- [ ] TP-47 Make somebody a manager and delete the row `rolealert` in `message_providers`, then run the nightly scan. Nobody gets a mail, but
+  the chat hears of the new right. Put the row back: the mail comes with the next scan, once. (Auto:
+  `interrupted_test::test_failed_message_about_rights`)
 
 ## Old courses
 
@@ -115,6 +127,13 @@ Make the cause, press *Scan now*, look for the finding, take the cause away, sca
   (Auto: `courses.feature`)
 - [ ] TP-56 Name a policy "Hide p<0.05", export with `policies.php --export`, delete it and import the file. It is there again under the same name and switched
   off. (Auto: `test_names_of_the_form`)
+- [ ] TP-57 Delete the row `coursenotice` in `message_providers` and let a policy tell the teachers of "Chemistry 1". The task *export_course* fails,
+  the course gets no date for its deletion, and there is no pile of backups after three attempts. Put the row back and run cron: Erika gets her mail,
+  and the 14 days start now. (Auto: `interrupted_test::test_nobody_could_be_told`)
+- [ ] TP-58 Archive two test courses at once while somebody else deletes one of them. The page says how many failed, and the error log of the
+  web server says which and why. `cleanup.php` prints the reason itself. (Auto: `interrupted_test::test_reason_of_a_failure`)
+- [ ] TP-59 A course named "Copy of Dosage <5 mg & more": the full name is in the preview, in the list, on *Exams* and in the mail to its
+  teachers. (Auto: `text_test`, `journeys.feature`)
 
 ## Rights
 
@@ -125,6 +144,24 @@ Make the cause, press *Scan now*, look for the finding, take the cause away, sca
 - [ ] TP-63 `metrics.php`: 404 while it is off, 401 without a token, with a wrong one and with the token in the address, 200 with the
   header. After the token is deleted: 404. (Auto: `metrics_endpoint_test`)
 - [ ] TP-64 End the session in a second window and press *Scan now*. The login page opens.
+- [ ] TP-65 With a role that has only `tool/siteguardian:view`, search the source of all tabs for the data folder, for the address of the chat
+  and for a mail address from a failed task. None is there. (Auto: `rights_test::test_only_looking`)
+- [ ] TP-66 End the session in a second window, choose a version on *Upgrade*, press *Check* and log in. *Upgrade* opens again, not the
+  overview. (Auto: `journeys.feature`)
+
+## Two people, slow servers
+
+- [ ] TP-80 Open *Courses* in two windows. Delete a policy in one, then in the other: it is gone, without an error. Switch on a policy that is
+  deleted in the other window: "This does not exist any more." The same with *Make visible*. (Auto: `rights_test`, `journeys.feature`)
+- [ ] TP-81 Confirm a cleanup with a double click, and click again while the page loads. The log has one entry. (Auto: `cleanup.test.mjs`)
+- [ ] TP-82 Stop the web server and press *Preview*. A sentence says that the server did not answer, and the button works again after the
+  start of the server. (Auto: `cleanup.test.mjs`)
+- [ ] TP-83 Let the server accept the request and never answer. After ten minutes for scans and cleanups, and two for everything else, the
+  same sentence appears. (Auto: `cleanup.test.mjs`)
+- [ ] TP-84 Open *Monitoring* without `https` and press *Copy*. The text is marked and can be copied with the keyboard. (Auto:
+  `journeys.feature`)
+- [ ] TP-85 Search for "quiz" on *Tasks* and load the page again. If the browser keeps the word, the list is still filtered. (Auto:
+  `cleanup.test.mjs`)
 
 ## Command line
 
@@ -180,7 +217,8 @@ Moodle 5.3.2, PHP 8.3, PostgreSQL 18, everything on one computer.
 - The log of the task *Scan files, courses, plugins and rights* has one line with the time for each part, and the error of a part that
   failed.
 - `audit.php --format=json` prints what the page is made of.
-- *Monitoring and log > Log* has every change of the plugin, also who switched a policy on.
+- *Monitoring and log > Log* has every preview and cleanup. Who added, switched or deleted a policy is in the log of the site, event *Policy
+  changed*.
 - Tables: `tool_siteguardian_snapshots` (results), `_policies`, `_courses` (stage of a course), `_previews`, `_auditlog`. What was sent
   last is in the setting `alertstate`, the last delivery in `lastdelivery`.
 - An old number on the page: purge the caches. The last result of each part is cached.

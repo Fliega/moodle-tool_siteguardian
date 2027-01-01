@@ -25,7 +25,7 @@ namespace tool_siteguardian\cli;
  * a script early gives code 3. This file is loaded before config.php, so it must not use anything from Moodle.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

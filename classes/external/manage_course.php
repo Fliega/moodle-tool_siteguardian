@@ -28,7 +28,7 @@ use tool_siteguardian\lifecycle\course_state;
  * Keeps a course out of all policies, takes it back, stops its deletion or shows an archived course again.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -53,14 +53,17 @@ class manage_course extends helper {
      * @return array
      */
     public static function execute(int $courseid, string $operation): array {
+        global $DB;
         ['courseid' => $courseid, 'operation' => $operation] =
             self::validate_parameters(self::execute_parameters(), [
                 'courseid' => $courseid, 'operation' => $operation,
             ]);
         self::check('managepolicies');
-        $course = get_course($courseid);
-        if ((int) $course->id === (int) SITEID) {
+        if ($courseid === (int) SITEID) {
             throw new \invalid_parameter_exception('Not a course');
+        }
+        if (!$DB->record_exists('course', ['id' => $courseid])) {
+            throw new \moodle_exception('error_gone', 'tool_siteguardian');
         }
         match ($operation) {
             'exempt' => course_state::set_exempt($courseid, true),

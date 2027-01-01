@@ -26,7 +26,7 @@ use tool_siteguardian\drift\redactor;
  * The ways out are closed first: if the script stops half way, the copy can no longer write to anybody. It can be started again.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

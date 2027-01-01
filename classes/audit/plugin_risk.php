@@ -22,7 +22,7 @@ namespace tool_siteguardian\audit;
  * Risk of a plugin from 0 to 100: is it still looked after, does its code have risky patterns, and how much depends on it.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

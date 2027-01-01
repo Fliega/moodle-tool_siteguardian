@@ -2,6 +2,27 @@
 
 All notable changes to this plugin are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.1.2 - 2027-01-01
+
+### Fixed
+
+- If the message to the teachers of an old course could not be sent, the time to object started all the same, and the course could be
+  deleted without anybody knowing. The message is now tried again, and the time starts when a teacher was told
+- A message to the administrators about new far-reaching rights that could not be sent was never repeated
+- One policy, one log table or one message that failed ended the whole task for that night. The other parts now run, and the task still
+  counts as failed
+- After a failed cleanup the page referred to the server log, which had no entry. The reasons are now there, and in the output of the
+  tasks and of `cleanup.php`
+- Names of courses, categories and activities were cut at a "<", as in "Dosage <5 mg", in lists, previews and mails. A role named
+  "Help & support" showed as "Help &amp; support" in the preview for taking away roles
+- Deleting a policy or showing a course again that somebody else had just handled ended in an error of the database
+- After a click that changed something, the buttons worked again before the new page was there, so that a second click did it twice
+- A server that did not answer left a button blocked for ever, and a lost connection showed a technical or an empty message
+- *Copy* failed with an error on sites without https. The text is now marked instead
+- A search that the browser had kept after loading the page again was not applied to the list
+- After a new login, the choice of the version for the upgrade led to the overview
+- "1 files", "1 tasks" and similar texts
+
 ## 1.1.1 - 2026-12-26
 
 ### Fixed

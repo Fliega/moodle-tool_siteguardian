@@ -29,7 +29,7 @@ use tool_siteguardian\lifecycle\audit_log;
  * They come from the stored results of the scans and from three small counts, so asking often does not load the database.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

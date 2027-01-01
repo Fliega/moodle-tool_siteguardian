@@ -17,7 +17,7 @@
  * Tab about files: messages to teachers about very large files.
  *
  * @module     tool_siteguardian/storage_forensics
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

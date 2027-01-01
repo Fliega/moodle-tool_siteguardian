@@ -27,7 +27,7 @@ require_once(__DIR__ . '/../siteguardian_testcase.php');
  *
  * @package    tool_siteguardian
  * @category   test
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers \tool_siteguardian\audit\security_scanner
@@ -65,6 +65,7 @@ final class security_scanner_test extends \tool_siteguardian\siteguardian_testca
         $drift = security_scanner::drift();
         $this->assertSame(['role:' . $new->assignmentid], array_keys($drift));
         $this->assertCount(1, security_scanner::unreported());
+        security_scanner::mark_reported();
         $this->assertSame([], security_scanner::unreported());
         // A new assignment of the same role to the same person is no news.
         security_scanner::accept();

@@ -31,7 +31,7 @@ use tool_siteguardian\lifecycle\notifier;
  * Marks the present assignments of far-reaching rights as expected.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -62,9 +62,8 @@ class accept_baseline extends helper {
             throw new \moodle_exception('error_token', 'tool_siteguardian');
         }
         // Nobody can give somebody rights and accept them before the administrators have heard of it.
-        $new = config::switched_on('rolealerts') ? count(security_scanner::unreported()) : 0;
-        if ($new) {
-            notifier::role_alert($new);
+        if (config::switched_on('rolealerts')) {
+            notifier::role_news();
         }
         $accepted = array_keys(security_scanner::drift($assignments));
         security_scanner::accept($assignments);

@@ -24,7 +24,7 @@ use tool_siteguardian\audit\plugin_scanner;
  * Checks a site after an upgrade. It has to run in a new process, so that it sees the new code and the new settings.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

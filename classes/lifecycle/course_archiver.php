@@ -22,7 +22,7 @@ namespace tool_siteguardian\lifecycle;
  * Hides a course and tags it, and undoes that.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -66,8 +66,14 @@ class course_archiver {
     public static function restore(int $courseid): void {
         global $CFG;
         require_once($CFG->dirroot . '/course/lib.php');
+        $isarchived = (bool) course_state::get($courseid)->timearchived;
+        $isvisible = (bool) get_course($courseid)->visible;
+        if (!$isarchived && $isvisible) {
+            // Somebody else was faster.
+            return;
+        }
         // Other hidden courses, such as an exam that is not published yet, are none of the business of this plugin.
-        if (!course_state::get($courseid)->timearchived || get_course($courseid)->visible) {
+        if (!$isarchived || $isvisible) {
             throw new \invalid_parameter_exception('This course was not archived here');
         }
         course_change_visibility($courseid, true);
