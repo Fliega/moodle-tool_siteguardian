@@ -23,7 +23,7 @@ require_once(__DIR__ . '/../../../../../lib/behat/behat_base.php');
  *
  * @package    tool_siteguardian
  * @category   test
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -103,5 +103,15 @@ class behat_tool_siteguardian extends behat_base {
             'output' => "Scheduled task failed: Task ($classname),$message", 'hostname' => 'web', 'pid' => 1,
         ]);
         $DB->set_field('task_scheduled', 'faildelay', 3600, ['classname' => '\\' . $classname]);
+    }
+
+    /**
+     * Ends the login of a person, as after a long break.
+     *
+     * @When the login of :username ends for Site Guardian
+     * @param string $username
+     */
+    public function the_login_ends(string $username): void {
+        \core\session\manager::destroy_user_sessions($this->get_user_id_by_identifier($username));
     }
 }

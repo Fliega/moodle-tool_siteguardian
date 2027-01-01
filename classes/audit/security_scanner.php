@@ -27,7 +27,7 @@ use tool_siteguardian\config;
  * keyed hashes that do not tell who is meant.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -270,17 +270,30 @@ class security_scanner {
     }
 
     /**
-     * New findings that administrators were not told about yet. Each is returned once.
+     * New far-reaching rights that the administrators have not heard of yet.
      *
      * @return \stdClass[]
      */
     public static function unreported(): array {
         $reported = array_filter(explode(',', (string) get_config('tool_siteguardian', 'alertedroles')));
         $drift = self::drift();
-        // Short hashes are enough to tell findings apart, and the setting stays small.
-        $hashes = array_map(fn($key) => substr(self::hash($key), 0, 16), array_combine(array_keys($drift), array_keys($drift)));
-        $new = array_diff($hashes, $reported);
-        set_config('alertedroles', implode(',', $hashes), 'tool_siteguardian');
-        return array_intersect_key($drift, $new);
+        return array_intersect_key($drift, array_diff(self::short_hashes($drift), $reported));
+    }
+
+    /**
+     * Remembers that the administrators have heard of all new rights.
+     */
+    public static function mark_reported(): void {
+        set_config('alertedroles', implode(',', self::short_hashes(self::drift())), 'tool_siteguardian');
+    }
+
+    /**
+     * Short hashes are enough to tell findings apart, and the setting stays small.
+     *
+     * @param array $drift
+     * @return string[] By key of the finding
+     */
+    private static function short_hashes(array $drift): array {
+        return array_map(fn($key) => substr(self::hash($key), 0, 16), array_combine(array_keys($drift), array_keys($drift)));
     }
 }

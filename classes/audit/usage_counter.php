@@ -22,7 +22,7 @@ namespace tool_siteguardian\audit;
  * Counts how often plugins are used. A type that is missing here cannot be measured, which is not the same as unused.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

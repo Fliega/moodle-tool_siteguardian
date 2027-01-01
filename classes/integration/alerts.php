@@ -27,7 +27,7 @@ use tool_siteguardian\config;
  * Tells a webhook what is new, what has grown, what is still open and what is solved, and stays silent otherwise.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

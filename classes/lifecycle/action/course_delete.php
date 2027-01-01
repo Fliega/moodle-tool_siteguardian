@@ -29,7 +29,7 @@ use tool_siteguardian\lifecycle\deletion;
  * and is deleted by a later run when their time is over.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

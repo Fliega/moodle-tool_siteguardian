@@ -26,7 +26,7 @@ use tool_siteguardian\lifecycle\policy;
  * Measures the file storage. Moodle stores the same content only once, so the space on the disk is less than the sum of all files.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

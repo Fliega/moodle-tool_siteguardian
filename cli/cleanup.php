@@ -18,7 +18,7 @@
  * Previews a cleanup or runs it.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -90,6 +90,9 @@ if ($options['force']) {
     $values = [
         'policy' => $name, 'dryrun' => false, 'done' => $result->done, 'failed' => $result->failed, 'freedbytes' => $result->bytes,
     ];
+    foreach ($result->errors as $error) {
+        cli_problem(gate::line($error));
+    }
 } else {
     $preview = cleanup_executor::preview($name, $policy, 0, null, $limit);
     $values = [

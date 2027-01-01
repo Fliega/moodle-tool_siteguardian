@@ -17,7 +17,7 @@
  * Parts that all tabs use: requests, the preview of a cleanup and its confirmation.
  *
  * @module     tool_siteguardian/common
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -26,13 +26,25 @@ import {call as fetchMany} from 'core/ajax';
 import ModalSaveCancel from 'core/modal_save_cancel';
 import ModalEvents from 'core/modal_events';
 import ModalCancel from 'core/modal_cancel';
-import {exception as showException, saveCancelPromise} from 'core/notification';
+import {alert as showAlert, exception as showException, saveCancelPromise} from 'core/notification';
 import Pending from 'core/pending';
 import {getString} from 'core/str';
 import Templates from 'core/templates';
 import {add as addToast} from 'core/toast';
 
 const COMPONENT = 'tool_siteguardian';
+
+/** Longest wait for an answer in milliseconds. */
+const PATIENCE = 2 * 60 * 1000;
+
+/** The same for scans and cleanups, which take minutes on a large site. */
+const LONG = 10 * 60 * 1000;
+
+/** Texts for a server that does not answer. They are read in advance, because then the server cannot send them any more. */
+let silence = null;
+
+/** Whether the page is about to be loaded again. */
+let leaving = false;
 
 /**
  * Calls a web service of this plugin.
@@ -41,7 +53,32 @@ const COMPONENT = 'tool_siteguardian';
  * @param {Object} args
  * @return {Promise<Object>}
  */
-export const request = (name, args = {}) => Promise.resolve(fetchMany([{methodname: `${COMPONENT}_${name}`, args}])[0]);
+export const request = async(name, args = {}) => {
+    const wait = ['run_scan', 'execute_cleanup'].includes(name) ? LONG : PATIENCE;
+    try {
+        return await fetchMany([{methodname: `${COMPONENT}_${name}`, args}], true, true, false, wait)[0];
+    } catch (error) {
+        if (error?.errorcode) {
+            throw error;
+        }
+        // Not an answer of Moodle: no connection, a proxy with a page of its own, or nothing within the time.
+        throw Object.assign(new Error(String(error?.message ?? error)), {silent: true});
+    }
+};
+
+/**
+ * Tells what went wrong.
+ *
+ * @param {Error|Object} error
+ */
+const complain = async(error) => {
+    if (!error?.silent) {
+        showException(error);
+        return;
+    }
+    const [title, text] = await silence;
+    showAlert(title, text);
+};
 
 /** Tells the test browser that the page is working, as long as one action runs. */
 let pending = null;
@@ -91,7 +128,7 @@ const waitForPerson = async(answer) => {
  * @return {Promise<void>}
  */
 export const busy = async(button, callback) => {
-    if (button.disabled) {
+    if (button.disabled || leaving) {
         return;
     }
     start();
@@ -100,10 +137,13 @@ export const busy = async(button, callback) => {
     try {
         await callback();
     } catch (error) {
-        showException(error);
+        await complain(error);
     } finally {
-        button.disabled = false;
-        button.removeAttribute('aria-busy');
+        // Until the new page is there, a second click would do the same once more.
+        if (!leaving) {
+            button.disabled = false;
+            button.removeAttribute('aria-busy');
+        }
         stop();
     }
 };
@@ -115,7 +155,8 @@ export const busy = async(button, callback) => {
  */
 export const listen = (actions) => {
     const root = document.querySelector('[data-region="siteguardian"]');
-    root.addEventListener('click', (event) => {
+    silence = silence || Promise.all([getString('error', 'moodle'), getString('error_noanswer', COMPONENT)]);
+    root?.addEventListener('click', (event) => {
         const button = event.target.closest('button[data-action]');
         const callback = button && actions[button.dataset.action];
         if (callback) {
@@ -134,8 +175,8 @@ export const listen = (actions) => {
  * @return {Promise<Boolean>}
  */
 export const confirm = async(title, text, values = null) => {
+    const [heading, question] = await Promise.all([getString(title, COMPONENT), getString(text, COMPONENT, values)]);
     try {
-        const [heading, question] = await Promise.all([getString(title, COMPONENT), getString(text, COMPONENT, values)]);
         await waitForPerson(saveCancelPromise(heading, question, heading));
         return true;
     } catch {
@@ -147,6 +188,7 @@ export const confirm = async(title, text, values = null) => {
  * Loads the page again after a change.
  */
 export const reload = () => {
+    leaving = true;
     // Never resolved: the test browser waits until the new page is there.
     new Pending(`${COMPONENT}/reload`);
     window.location.reload();
@@ -160,6 +202,24 @@ export const reload = () => {
  * @return {Promise<void>}
  */
 export const toast = async(name, values = null) => addToast(await getString(name, COMPONENT, values));
+
+/**
+ * Copies a text. Browsers allow that only on a page with https and only if the person agrees; else the text is marked.
+ *
+ * @param {String} text
+ * @param {HTMLElement} place Where the text can be read
+ * @return {Promise<void>}
+ */
+export const copy = async(text, place) => {
+    try {
+        await navigator.clipboard.writeText(text);
+    } catch {
+        window.getSelection().selectAllChildren(place);
+        await toast('error_copy');
+        return;
+    }
+    await toast('copied');
+};
 
 /**
  * Text for the title of a dialogue, which takes HTML. Names of policies come from people and from files.

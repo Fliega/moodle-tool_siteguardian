@@ -31,7 +31,7 @@ use tool_siteguardian\upgrade\orchestrator;
  * Tab about plugins and the database.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -57,7 +57,7 @@ class tab_upgrade extends tab {
                 'name' => plugin_scanner::branch_name($branch),
                 'selected' => $branch === $data['target'],
             ], plugin_scanner::targets()),
-            'formurl' => self::link('/admin/tool/siteguardian/index.php'),
+            'formurl' => self::link('/admin/tool/siteguardian/index.php', ['tab' => 'upgrade']),
             'sesskey' => sesskey(),
             'plugins' => array_map([self::class, 'plugin'], $data['plugins']),
             'hasplugins' => (bool) $data['plugins'],

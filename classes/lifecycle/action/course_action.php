@@ -21,12 +21,13 @@ namespace tool_siteguardian\lifecycle\action;
 use tool_siteguardian\lifecycle\candidate;
 use tool_siteguardian\lifecycle\course_finder;
 use tool_siteguardian\lifecycle\course_state;
+use tool_siteguardian\text;
 
 /**
  * Common part of everything that is done to courses.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -41,7 +42,7 @@ abstract class course_action extends base {
             } else if ($this->applies($course)) {
                 yield new candidate(
                     (string) $course->id,
-                    format_string($course->fullname, true, ['escape' => false]),
+                    text::name($course->fullname),
                     $this->describe($course),
                     0,
                     $course->id

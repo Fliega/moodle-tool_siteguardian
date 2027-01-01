@@ -22,7 +22,7 @@ namespace tool_siteguardian\lifecycle;
  * The way of a course to its deletion: backup, notice, time to object, last check, deletion.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -72,8 +72,20 @@ class deletion {
         $filename = archive_exporter::export($courseid);
         $policy = $state->policyid ? policy::find($state->policyid) : null;
         $due = time() + ($policy ? $policy->record->gracedays : self::GRACE) * DAYSECS;
+        if (course_state::get($courseid)->stage !== course_state::EXPORTING) {
+            // The backup can take long, and somebody may have stopped the deletion meanwhile.
+            mtrace("Course $courseid is not announced: it was cancelled");
+            archive_exporter::discard($courseid, $filename);
+            return;
+        }
+        try {
+            $count = notifier::course_notice($courseid, $due);
+        } catch (\Throwable $e) {
+            // The time to object must not start before somebody was told. The task is tried again and makes a new backup.
+            archive_exporter::discard($courseid, $filename);
+            throw $e;
+        }
         course_state::set($courseid, ['stage' => course_state::NOTIFIED, 'timenotified' => time(), 'timedue' => $due]);
-        $count = notifier::course_notice($courseid, $due);
         mtrace("Course $courseid: backup $filename, $count messages, not deleted before " . userdate($due));
         \tool_siteguardian\event\lifecycle_actioned::fire($courseid, 'notified', $state->policyid);
     }

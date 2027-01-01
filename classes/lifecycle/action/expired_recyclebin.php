@@ -19,12 +19,13 @@ declare(strict_types=1);
 namespace tool_siteguardian\lifecycle\action;
 
 use tool_siteguardian\lifecycle\candidate;
+use tool_siteguardian\text;
 
 /**
  * Empties what stayed in the recycle bins after its time, for example because cron did not run, and files without an entry.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -86,7 +87,7 @@ class expired_recyclebin extends base {
         foreach ($recordset as $record) {
             yield new candidate(
                 $bin . ':' . $record->id,
-                format_string((string) $record->itemname, true, ['escape' => false]),
+                text::name((string) $record->itemname),
                 userdate($record->timecreated, get_string('strftimedatetimeshort', 'langconfig')),
                 (int) $record->bytes,
                 (int) $record->id

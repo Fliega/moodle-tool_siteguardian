@@ -25,7 +25,7 @@ use core_plugin_manager;
  * Checks additional plugins before an upgrade: use, declared Moodle versions, database tables and privacy.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

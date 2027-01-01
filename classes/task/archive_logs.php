@@ -20,12 +20,13 @@ namespace tool_siteguardian\task;
 
 use tool_siteguardian\config;
 use tool_siteguardian\lifecycle\log_archiver;
+use tool_siteguardian\lifecycle\steps;
 
 /**
  * Moves old rows of the logs into files, if an administrator has switched this on.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -45,12 +46,16 @@ class archive_logs extends \core\task\scheduled_task {
             return;
         }
         $cutoff = time() - max($months, log_archiver::MINMONTHS) * 30 * DAYSECS;
+        $steps = new steps();
         foreach (array_keys(log_archiver::TABLES) as $table) {
-            (new log_archiver($table, $cutoff, 1000, log_archiver::ROWS))->run(self::FILES, 'mtrace');
+            $steps->try($table, fn() => (new log_archiver($table, $cutoff, 1000, log_archiver::ROWS))->run(self::FILES, 'mtrace'));
         }
-        $count = log_archiver::expire(config::number('logkeepmonths'));
-        if ($count) {
-            mtrace("$count old files deleted.");
-        }
+        $steps->try('Old files', function () {
+            $count = log_archiver::expire(config::number('logkeepmonths'));
+            if ($count) {
+                mtrace("$count old files deleted.");
+            }
+        });
+        $steps->finish();
     }
 }

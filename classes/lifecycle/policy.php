@@ -24,7 +24,7 @@ namespace tool_siteguardian\lifecycle;
  * A policy does nothing until somebody has seen its preview and switched it on. Every change switches it off again.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -85,8 +85,7 @@ class policy {
      * @return self
      */
     public static function get(int $id): self {
-        global $DB;
-        return self::from_record($DB->get_record(self::TABLE, ['id' => $id], '*', MUST_EXIST));
+        return self::find($id) ?? throw new \moodle_exception('error_gone', 'tool_siteguardian');
     }
 
     /**

@@ -27,7 +27,7 @@ use tool_siteguardian\config;
  * cleanups sees their previews first and confirms them with a code, as on the dashboard.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

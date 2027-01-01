@@ -20,6 +20,7 @@ namespace tool_siteguardian\lifecycle\action;
 
 use tool_siteguardian\audit\security_scanner;
 use tool_siteguardian\lifecycle\candidate;
+use tool_siteguardian\text;
 
 /**
  * Takes far-reaching roles away from accounts that nobody uses. The accounts and everything they did stay.
@@ -28,7 +29,7 @@ use tool_siteguardian\lifecycle\candidate;
  * them back.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -65,10 +66,7 @@ class role_revocation extends base {
             yield new candidate(
                 (string) $assignment->id,
                 fullname($assignment) . ' (' . $assignment->username . ')',
-                role_get_name((object) [
-                    'id' => $assignment->roleid, 'name' => $assignment->rolename, 'shortname' => $assignment->shortname,
-                    'archetype' => $assignment->archetype,
-                ], $context) . ', ' . $context->get_context_name(false, false, false),
+                text::role($assignment, $context) . ', ' . $context->get_context_name(false, false, false),
                 0,
                 (int) $assignment->id,
                 (int) $assignment->userid

@@ -32,7 +32,7 @@ require_once(__DIR__ . '/../siteguardian_testcase.php');
  *
  * @package    tool_siteguardian
  * @category   test
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers \tool_siteguardian\upgrade\orchestrator
@@ -95,7 +95,7 @@ final class upgrade_order_test extends \tool_siteguardian\siteguardian_testcase 
             $options['target'] ?? (int) $CFG->branch,
             0,
             $options['backup'] ?? true,
-            preflight::ACCEPTABLE,
+            [...preflight::ACCEPTABLE, 'plugin_dependency'],
             $runner,
             function (string $step, string $message) {
                 $this->messages[] = "$step: $message";

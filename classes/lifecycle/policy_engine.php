@@ -24,7 +24,7 @@ use tool_siteguardian\config;
  * Runs all policies that are switched on.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -36,27 +36,31 @@ class policy_engine {
      * Runs the policies.
      */
     public static function run(): void {
+        $steps = new steps();
         foreach (policy::enabled(policy::BACKUP) as $policy) {
-            self::apply($policy, config::number('batchsize'));
+            $steps->try("Policy {$policy->record->id}", fn() => self::apply($policy, config::number('batchsize')));
         }
-        deletion::withdraw();
+        $steps->try('Notices', fn() => deletion::withdraw());
         // One limit for all policies together, so that a mistake cannot move hundreds of courses in one night.
         $left = config::number('coursesperrun');
         $policies = policy::enabled(policy::COURSE);
         foreach (self::ORDER as $stage) {
             foreach ($policies as $policy) {
                 if ($left > 0 && $policy->record->actionstage === $stage) {
-                    $left -= self::apply($policy, $left);
+                    $left -= (int) $steps->try("Policy {$policy->record->id}", fn() => self::apply($policy, $left));
                 }
             }
         }
-        self::finish_manual();
-        self::give_up();
-        $removed = archive_exporter::prune();
-        if ($removed) {
-            mtrace("$removed old course archives removed.");
-        }
-        preview_store::prune();
+        $steps->try('Chosen courses', fn() => self::finish_manual());
+        $steps->try('Courses without a result', fn() => self::give_up());
+        $steps->try('Old backups', function () {
+            $removed = archive_exporter::prune();
+            if ($removed) {
+                mtrace("$removed old course archives removed.");
+            }
+        });
+        $steps->try('Old previews', fn() => preview_store::prune());
+        $steps->finish();
     }
 
     /**
@@ -70,6 +74,9 @@ class policy_engine {
         $result = cleanup_executor::run($policy->action(), $policy, $limit);
         mtrace("Policy {$policy->record->id} ({$policy->record->actionstage}): {$result->done} done, {$result->failed} failed, "
             . display_size($result->bytes) . ' freed.');
+        foreach ($result->errors as $error) {
+            mtrace("  $error");
+        }
         return $result->done + $result->failed;
     }
 

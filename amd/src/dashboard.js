@@ -17,13 +17,13 @@
  * Dashboard: scans, previews and lists that can be filtered.
  *
  * @module     tool_siteguardian/dashboard
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 import {getString} from 'core/str';
-import {confirm, execute, listen, preview, reload, request, toast} from 'tool_siteguardian/common';
+import {confirm, copy, execute, listen, preview, reload, request} from 'tool_siteguardian/common';
 
 /** Scan that shows the result of a cleanup. */
 const SECTIONS = {
@@ -125,6 +125,9 @@ const choose = (box) => {
  */
 export const init = () => {
     const root = document.querySelector('[data-region="siteguardian"]');
+    if (!root) {
+        return;
+    }
     listen({
         'siteguardian-scan': scan,
         'siteguardian-preview': cleanup,
@@ -160,10 +163,9 @@ export const init = () => {
             }
         },
         'siteguardian-copy': async(button) => {
-            await navigator.clipboard.writeText(
-                button.dataset.text || root.querySelector('[data-region="siteguardian-token-text"]').textContent
-            );
-            await toast('copied');
+            // Every one of these buttons stands behind the text that it copies.
+            const place = button.parentElement.querySelector('code, pre');
+            await copy(button.dataset.text || place.textContent, place);
         },
     });
     root.addEventListener('input', (event) => {
@@ -180,4 +182,6 @@ export const init = () => {
     root.querySelectorAll('.siteguardian-check').forEach((box) => {
         box.checked = false;
     });
+    // They also keep the text of a search, so it has to be applied again.
+    root.querySelectorAll('[data-action="siteguardian-search"]').forEach((input) => search(input));
 };

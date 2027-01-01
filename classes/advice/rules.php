@@ -22,7 +22,7 @@ namespace tool_siteguardian\advice;
  * What is known about each kind of finding: its title, why it matters, what to do, and where on the dashboard that is possible.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

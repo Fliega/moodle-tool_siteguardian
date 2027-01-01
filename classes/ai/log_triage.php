@@ -26,7 +26,7 @@ use tool_siteguardian\audit\task_scanner;
  * Asks the AI provider of the site to explain why a task fails.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

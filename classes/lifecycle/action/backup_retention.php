@@ -20,6 +20,7 @@ namespace tool_siteguardian\lifecycle\action;
 
 use tool_siteguardian\lifecycle\candidate;
 use tool_siteguardian\lifecycle\course_finder;
+use tool_siteguardian\text;
 
 /**
  * Removes old backups from the backup areas of courses. The newest ones stay, as many as the policy says.
@@ -27,7 +28,7 @@ use tool_siteguardian\lifecycle\course_finder;
  * Backups in the private areas of people are not touched.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -69,7 +70,7 @@ class backup_retention extends base {
                 yield new candidate(
                     (string) $record->id,
                     $record->filename,
-                    format_string($record->fullname, true, ['escape' => false]) . ', '
+                    text::name($record->fullname) . ', '
                         . userdate($record->timecreated, get_string('strftimedatetimeshort', 'langconfig')),
                     (int) $record->filesize,
                     (int) $record->id

@@ -28,7 +28,7 @@ use tool_siteguardian\config;
  * few hours is an exam: everybody is expected from the start. In a quiz that is open for days, the attempts spread.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

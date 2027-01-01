@@ -18,11 +18,14 @@ declare(strict_types=1);
 
 namespace tool_siteguardian\lifecycle;
 
+use tool_siteguardian\audit\security_scanner;
+use tool_siteguardian\text;
+
 /**
  * Sends messages.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -39,14 +42,18 @@ class notifier {
         $context = \core\context\course::instance($courseid);
         $url = new \moodle_url('/course/view.php', ['id' => $courseid]);
         $count = 0;
-        foreach (get_enrolled_users($context, 'moodle/course:update', 0, 'u.*', null, 0, 0, true) as $user) {
+        $teachers = get_enrolled_users($context, 'moodle/course:update', 0, 'u.*', null, 0, 0, true);
+        foreach ($teachers as $user) {
             $values = (object) [
-                'course' => format_string($course->fullname, true, ['context' => $context, 'escape' => false]),
+                'course' => text::name($course->fullname, $context),
                 'date' => userdate($due, self::text('strftimedate', null, $user, 'langconfig'), $user->timezone),
                 'days' => \tool_siteguardian\config::number('recentdays'),
                 'url' => $url->out(false),
             ];
             $count += self::send('coursenotice', $user, $values, $url, $values->course);
+        }
+        if ($teachers && !$count) {
+            throw new \moodle_exception('error_notice', 'tool_siteguardian', '', $courseid);
         }
         return $count;
     }
@@ -65,8 +72,8 @@ class notifier {
         $submission = $file->component === 'assignsubmission_file';
         foreach (get_enrolled_users($cm->context, 'moodle/course:manageactivities', 0, 'u.*', null, 0, 0, true) as $user) {
             $values = (object) [
-                'course' => format_string($course->fullname, true, ['context' => $cm->context, 'escape' => false]),
-                'activity' => format_string($cm->name, true, ['context' => $cm->context, 'escape' => false]),
+                'course' => text::name($course->fullname, $cm->context),
+                'activity' => text::name($cm->name, $cm->context),
                 'file' => $submission ? self::text('message_submission', null, $user) : $file->filename,
                 'size' => display_size((int) $file->filesize),
                 'url' => $cm->url ? $cm->url->out(false) : (new \moodle_url('/course/view.php', ['id' => $course->id]))->out(false),
@@ -77,12 +84,27 @@ class notifier {
     }
 
     /**
+     * Tells the administrators about far-reaching rights that they have not heard of yet. If nobody could be told, it is
+     * tried again the next time.
+     *
+     * @return int[] Number of new rights and of messages
+     */
+    public static function role_news(): array {
+        $new = count(security_scanner::unreported());
+        $sent = $new ? self::role_alert($new) : 0;
+        if (!$new || $sent) {
+            security_scanner::mark_reported();
+        }
+        return [$new, $sent];
+    }
+
+    /**
      * Tells the site administrators about new far-reaching rights.
      *
      * @param int $number
      * @return int Number of messages
      */
-    public static function role_alert(int $number): int {
+    private static function role_alert(int $number): int {
         $url = new \moodle_url('/admin/tool/siteguardian/index.php', ['tab' => 'security']);
         $count = 0;
         foreach (get_admins() as $user) {
@@ -130,6 +152,12 @@ class notifier {
         $message->notification = 1;
         $message->contexturl = $url->out(false);
         $message->contexturlname = $urlname;
-        return message_send($message) ? 1 : 0;
+        try {
+            return message_send($message) ? 1 : 0;
+        } catch (\Throwable $e) {
+            // The others still have to hear of it.
+            debugging('Message to user ' . $user->id . ': ' . $e->getMessage(), DEBUG_NORMAL);
+            return 0;
+        }
     }
 }

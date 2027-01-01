@@ -22,7 +22,7 @@ namespace tool_siteguardian\staging;
  * Decides whether this site may be changed into a copy for tests. Every doubt is a reason to refuse.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

@@ -25,7 +25,7 @@ namespace tool_siteguardian\lifecycle;
  * rows. Exactly the rows in the file are deleted, by their ids.
  *
  * @package    tool_siteguardian
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -121,9 +121,10 @@ class log_archiver {
             }
         } finally {
             $lock->release();
-        }
-        if ($result['files']) {
-            audit_log::add('log_archive', $this->table, $result['rows'], 0, false, 0);
+            if ($result['files']) {
+                // Also after a problem, because these rows have left the table.
+                audit_log::add('log_archive', $this->table, $result['rows'], 0, false, 0);
+            }
         }
         return $result;
     }
