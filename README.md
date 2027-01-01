@@ -75,7 +75,7 @@ It is made by an independent developer and has no connection to other products w
 | What | How much (version 1.1.2; the rows marked * were measured with 1.1.1) |
 |---|---|
 | Unit tests | 291 tests with 3,701 checks on Moodle 5.3 and 3,607 on 4.5, each with PostgreSQL and MariaDB |
-| Browser tests | 20 scenarios with 267 steps in Chrome on Moodle 4.5 and 5.3, among them the accessibility of the pages |
+| Browser tests | 20 scenarios with 268 steps in Chrome on Moodle 4.5 and 5.3, among them the accessibility of the pages |
 | JavaScript tests | 36 tests, also with a server that refuses, hangs or has ended the login |
 | Security | tests that [attack the plugin](SECURITY.md); pages, exports and requests as visitor, student, teacher, manager and administrator |
 | Checks * | each cause was created on a running site: the message appeared, and was gone after the solution |

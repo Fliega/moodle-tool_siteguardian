@@ -114,4 +114,14 @@ class behat_tool_siteguardian extends behat_base {
     public function the_login_ends(string $username): void {
         \core\session\manager::destroy_user_sessions($this->get_user_id_by_identifier($username));
     }
+    /**
+     * Takes the clipboard away, as browsers do on pages without https.
+     *
+     * Browsers allow it on "localhost", so that a test site can behave differently from a real one.
+     *
+     * @Given the browser forbids copying for Site Guardian
+     */
+    public function the_browser_forbids_copying(): void {
+        $this->execute_script("Object.defineProperty(navigator, 'clipboard', {value: undefined, configurable: true});");
+    }
 }

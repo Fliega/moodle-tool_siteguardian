@@ -89,5 +89,6 @@ Feature: Keep working when others change the site or the login ends
 
   Scenario: Copy a command where the browser forbids it
     Given I am on the "tool_siteguardian > Monitoring" page logged in as "admin"
+    And the browser forbids copying for Site Guardian
     When I click on ".siteguardian-command [data-action='siteguardian-copy']" "css_element"
     Then I should see "The text is marked"
